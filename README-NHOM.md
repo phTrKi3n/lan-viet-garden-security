@@ -7,12 +7,12 @@
 ## 2. Cấu trúc nhánh (5 thành viên)
 | Nhánh | Vai trò | Phạm vi chính | Sở hữu tệp |
 | --- | --- | --- | --- |
-| `main` | Nền chung | Clone nguyên bản `web_lan_viet` + khung nền Python Flask & MySQL 8.4 | Toàn bộ nền chung |
-| `tv1` | Trưởng nhóm | `WB-01`, `DB-05`, `DB-10` (cấu hình web/MySQL, TLS, mã hóa ổ dữ liệu) | `docs/tasks/TV1_CHECKLIST.md`, cấu hình deploy/TLS |
-| `tv2` | Xác thực & Phiên | `WB-02`, `WA-02`, `WA-04`, `DB-01`, `DB-07` (đăng ký/đăng nhập, CSRF, brute-force, tài khoản MySQL) | `docs/tasks/TV2_CHECKLIST.md`, mở rộng `flask_app/security/auth.py` |
-| `tv3` | Nghiệp vụ & Phân quyền | `WB-04`, `WA-01`, `WA-03`, `DB-02`, `DB-03` (danh mục, tìm kiếm, xem đơn, chống IDOR/XSS/SQLi, ma trận quyền MySQL) | `flask_app/repositories/`, `flask_app/routes/catalog.py`, `flask_app/routes/orders.py`, `db/init/03_privileges.sql`, `db/verify_privileges.py`, `tests/`, `docs/tv3/` |
-| `tv4` | Tệp triển khai & Schema | `WB-05`, `DB-04`, `DB-09` (thư mục tĩnh, `LOCAL INFILE=0`, bản vá MySQL 8.4, backup/restore) | `docs/tasks/TV4_CHECKLIST.md`, script backup/restore |
-| `tv5` | Giỏ hàng & Đặt hàng | `WB-03`, `DB-06`, `DB-08` (kiểm tra đầu vào giỏ hàng, giao dịch đặt hàng, quyền tiến trình & giới hạn tài nguyên MySQL) | `docs/tasks/TV5_CHECKLIST.md`, route giỏ hàng/đặt hàng dùng chung DAL TV3 |
+| `main` | Nền gốc | Clone nguyên bản `https://github.com/panno1vn/web_lan_viet` (React/Express/SQLite, tag `v0-web-lan-viet-original`) | Nguyên bản `web_lan_viet` |
+| `tv1` | Trưởng nhóm | `WB-01`, `DB-05`, `DB-10` (tự chuyển đổi phần việc sang Python/MySQL, cấu hình web/MySQL, TLS, mã hóa ổ dữ liệu) | `docs/tasks/TV1_CHECKLIST.md`, cấu hình deploy/TLS |
+| `tv2` | Xác thực & Phiên | `WB-02`, `WA-02`, `WA-04`, `DB-01`, `DB-07` (tự chuyển đổi đăng ký/đăng nhập sang Python/MySQL, CSRF, brute-force, tài khoản MySQL) | `docs/tasks/TV2_CHECKLIST.md`, mở rộng `flask_app/security/auth.py` |
+| `tv3` | Nghiệp vụ & Phân quyền | Đã hoàn thiện khung Python Flask + MySQL 8.4 và đầy đủ phần TV3: `WB-04`, `WA-01`, `WA-03`, `DB-02`, `DB-03` | `flask_app/`, `db/`, `tests/`, `docs/tv3/`, `docs/tasks/TV3_CHECKLIST.md` |
+| `tv4` | Tệp triển khai & Schema | `WB-05`, `DB-04`, `DB-09` (tự chuyển đổi thư mục tĩnh, `LOCAL INFILE=0`, bản vá MySQL 8.4, backup/restore) | `docs/tasks/TV4_CHECKLIST.md`, script backup/restore |
+| `tv5` | Giỏ hàng & Đặt hàng | `WB-03`, `DB-06`, `DB-08` (tự chuyển đổi giỏ hàng/đặt hàng sang Python/MySQL, giao dịch đặt hàng, quyền tiến trình & giới hạn tài nguyên MySQL) | `docs/tasks/TV5_CHECKLIST.md`, route giỏ hàng/đặt hàng dùng chung DAL TV3 |
 
 ## 3. Khởi chạy môi trường demo cục bộ
 1. Tạo file `.env` từ `.env.flask.example` (không commit `.env`):
