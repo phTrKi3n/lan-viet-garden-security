@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% from '_orchid_art.html' import orchid_art %}
+
+{% block title %}Trang chủ · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="home">
+  <section class="hero">
+    <div class="container hero__inner">
+      <div class="hero__text">
+        <p class="eyebrow">Vườn lan Đà Lạt · Từ 2012</p>
+        <h1>Vẻ đẹp tinh khôi của <span>hoa lan Việt</span></h1>
+        <p class="hero__lead">
+          Hơn 40 giống lan được ươm trồng tại vườn, tuyển chọn từng chậu và giao tận tay bạn trong ngày.
+          Món quà sang trọng cho tân gia, khai trương và ngày Tết.
+        </p>
+        <div class="hero__actions">
+          <a href="/san-pham" class="btn btn--primary btn--lg">Mua lan ngay</a>
+          <a href="{{ url_for('auth.login') }}" class="btn btn--ghost btn--lg">Đăng nhập xem đơn</a>
+        </div>
+        <dl class="hero__stats">
+          <div><dt>12+</dt><dd>năm kinh nghiệm</dd></div>
+          <div><dt>40+</dt><dd>giống lan</dd></div>
+          <div><dt>15k</dt><dd>khách hàng</dd></div>
+        </dl>
+      </div>
+      <div class="hero__art" aria-hidden="true">
+        <div class="hero__circle"></div>
+        {{ orchid_art('#c2569b', '#f2c94c', 200, true, 'hero__flower hero__flower--1') }}
+        {{ orchid_art('#f7f3f8', '#e8c547', 150, true, 'hero__flower hero__flower--2') }}
+        {{ orchid_art('#8e3c9e', '#f2d16b', 120, true, 'hero__flower hero__flower--3') }}
+      </div>
+    </div>
+  </section>
+
+  {% if featured %}
+  <section class="section">
+    <div class="container">
+      <div class="section__head">
+        <div>
+          <p class="eyebrow">Được yêu thích</p>
+          <h2>Lan bán chạy tuần này</h2>
+        </div>
+        <a href="/san-pham" class="link-arrow">Xem tất cả →</a>
+      </div>
+      <div class="grid grid--products">
+        {% for p in featured %}
+        <article class="card">
+          <a href="/san-pham/{{ p.slug }}" class="card__media">
+            {{ orchid_art(p.color, p.accent, 130, true) }}
+            {% if p.featured == 1 %}<span class="card__tag">Bán chạy</span>{% endif %}
+          </a>
+          <div class="card__body">
+            <p class="card__species">{{ p.species }}</p>
+            <h3 class="card__title"><a href="/san-pham/{{ p.slug }}">{{ p.name }}</a></h3>
+            <p class="card__price">{{ p.price | vnd }}</p>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

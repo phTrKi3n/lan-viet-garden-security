@@ -6,9 +6,17 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.flask.example
+
+# Python & kiểm thử
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
 # Cơ sở dữ liệu & log
 server/data/
+mysql_data/
 *.db
 *.db-*
 *.log
