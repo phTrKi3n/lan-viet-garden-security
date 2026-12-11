@@ -8,6 +8,8 @@ from flask import Flask, jsonify, render_template, request
 
 from flask_app.config import Config
 from flask_app.db import close_db
+from flask_app.routes.catalog import catalog_bp
+from flask_app.routes.orders import orders_bp
 from flask_app.security.auth import auth_bp, get_current_user
 from flask_app.security.validate import PATTERNS, ValidationError
 
@@ -83,10 +85,8 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
         return response
 
     app.register_blueprint(auth_bp)
-
-    @app.route("/")
-    def home():
-        return render_template("home.html", featured=[])
+    app.register_blueprint(catalog_bp)
+    app.register_blueprint(orders_bp)
 
     @app.errorhandler(ValidationError)
     def handle_validation_error(err: ValidationError):

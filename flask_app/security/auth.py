@@ -107,4 +107,4 @@ def logout():
     if user is not None:
         record_audit("logout", int(user["id"]))
     session.clear()
-    return redirect(url_for("home"))
+    return redirect("/")

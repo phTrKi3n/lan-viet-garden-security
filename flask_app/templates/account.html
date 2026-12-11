@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Tài khoản · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page">
+  <section class="page-hero page-hero--compact">
+    <div class="container">
+      <p class="eyebrow">Tài khoản</p>
+      <h1>Xin chào, {{ user.full_name }}</h1>
+      <p>{{ user.email }}</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2>Đơn hàng của tôi</h2>
+      {% if orders | length == 0 %}
+        <p>Bạn chưa có đơn hàng nào. <a href="{{ url_for('catalog.products_page') }}">Mua sắm ngay →</a></p>
+      {% else %}
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Ngày đặt</th>
+              <th>Tổng tiền</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for o in orders %}
+            <tr>
+              <td><a href="{{ url_for('orders.order_detail_page', raw_order_id=o.id) }}">#{{ o.id }}</a></td>
+              <td>{{ o.created_at | fmt_date }}</td>
+              <td>{{ o.total | vnd }}</td>
+              <td>{{ o.status | order_status_vi }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
