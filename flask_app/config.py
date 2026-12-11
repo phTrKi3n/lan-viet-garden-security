@@ -4,6 +4,11 @@ from __future__ import annotations
 import os
 import secrets
 from datetime import timedelta
+from typing import Any
+
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 class Config:
@@ -27,3 +32,20 @@ class Config:
     MYSQL_CONNECT_TIMEOUT: int = int(os.environ.get("MYSQL_CONNECT_TIMEOUT", "5"))
     MYSQL_READ_TIMEOUT: int = int(os.environ.get("MYSQL_READ_TIMEOUT", "10"))
     MYSQL_WRITE_TIMEOUT: int = int(os.environ.get("MYSQL_WRITE_TIMEOUT", "10"))
+
+    @classmethod
+    def from_env(cls) -> dict[str, Any]:
+        """Đọc lại biến môi trường động mỗi khi khởi tạo app từ create_app()."""
+        load_dotenv()
+        return {
+            "SECRET_KEY": os.environ.get("FLASK_SECRET_KEY") or cls.SECRET_KEY,
+            "SESSION_COOKIE_SECURE": os.environ.get("FORCE_HTTPS", "0") == "1",
+            "MYSQL_HOST": os.environ.get("MYSQL_HOST", "127.0.0.1"),
+            "MYSQL_PORT": int(os.environ.get("MYSQL_PORT", "3306")),
+            "MYSQL_DATABASE": os.environ.get("MYSQL_DATABASE", "lan_viet_garden"),
+            "MYSQL_USER": os.environ.get("MYSQL_APP_USER", "lanviet_app"),
+            "MYSQL_PASSWORD": os.environ.get("MYSQL_APP_PASSWORD", "DemoApp!ChangeMe2026"),
+            "MYSQL_CONNECT_TIMEOUT": int(os.environ.get("MYSQL_CONNECT_TIMEOUT", "5")),
+            "MYSQL_READ_TIMEOUT": int(os.environ.get("MYSQL_READ_TIMEOUT", "10")),
+            "MYSQL_WRITE_TIMEOUT": int(os.environ.get("MYSQL_WRITE_TIMEOUT", "10")),
+        }

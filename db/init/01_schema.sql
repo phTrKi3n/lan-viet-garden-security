@@ -1,4 +1,6 @@
 -- Schema chuẩn hóa cho MySQL 8.4 (chuyển đổi từ server/db.js của repo gốc web_lan_viet)
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS lan_viet_garden
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;

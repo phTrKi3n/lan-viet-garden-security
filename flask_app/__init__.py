@@ -45,6 +45,7 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
     """App factory chuẩn hóa bảo mật cho toàn nhóm."""
     app = Flask(__name__, template_folder="templates", static_folder="static")
     app.config.from_object(Config)
+    app.config.update(Config.from_env())
     if config_override:
         app.config.update(config_override)
 
@@ -93,19 +94,35 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
         if request.path.startswith("/api/"):
             return jsonify({"error": err.message, "field": err.field}), err.status
         if err.status == 404:
-            return render_template("404.html"), 404
-        return render_template("404.html", message=err.message), err.status
+            return render_template("404.html", status_code=404, title="Không tìm thấy trang"), 404
+        return (
+            render_template(
+                "404.html",
+                status_code=err.status,
+                title="Dữ liệu không hợp lệ",
+                message=err.message,
+            ),
+            err.status,
+        )
 
     @app.errorhandler(404)
     def handle_not_found(_err):
         if request.path.startswith("/api/"):
             return jsonify({"error": "Không tìm thấy."}), 404
-        return render_template("404.html"), 404
+        return render_template("404.html", status_code=404, title="Không tìm thấy trang"), 404
 
     @app.errorhandler(500)
     def handle_server_error(_err):
         if request.path.startswith("/api/"):
             return jsonify({"error": "Đã có lỗi xảy ra. Vui lòng thử lại sau."}), 500
-        return render_template("404.html", message="Đã có lỗi xảy ra. Vui lòng thử lại sau."), 500
+        return (
+            render_template(
+                "404.html",
+                status_code=500,
+                title="Lỗi hệ thống",
+                message="Đã có lỗi xảy ra. Vui lòng thử lại sau.",
+            ),
+            500,
+        )
 
     return app

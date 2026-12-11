@@ -4,9 +4,9 @@ from __future__ import annotations
 import os
 from dotenv import load_dotenv
 
-from flask_app import create_app
-
 load_dotenv()
+
+from flask_app import create_app
 
 app = create_app()
 

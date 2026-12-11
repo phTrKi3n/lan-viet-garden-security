@@ -4,7 +4,12 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from tests.conftest import REPO_ROOT, login_as
+import pytest
+
+from flask_app import create_app
+from flask_app.repositories.order_repo import create_order_atomic, get_order_for_user, list_order_items_for_user
+from flask_app.security.validate import ValidationError
+from tests.conftest import REPO_ROOT, login_as, mysql_is_reachable
 
 SQLI_PAYLOADS = [
     "' OR '1'='1",
@@ -89,3 +94,95 @@ def test_static_ast_audit_no_sql_string_interpolation_in_flask_app():
                                 raise AssertionError(f"Dynamic SQL concatenation/% in {py_file}:{node.lineno}")
                         if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute) and sub.func.attr == "format":
                             raise AssertionError(f"Dynamic SQL .format() in {py_file}:{node.lineno}")
+
+
+def test_create_order_atomic_contract_handles_sqli_and_rollback(app):
+    """Kiểm tra hợp đồng đặt hàng nguyên tử dùng chung cho TV5 (WA-03, DB-02)."""
+    with app.app_context():
+        sqli_addr = "123 Lê Lợi'; DROP TABLE orders; --"
+        sqli_note = "' OR '1'='1"
+        order_id = create_order_atomic(
+            user_id=1,
+            items=[(1, 2), (3, 1)],
+            phone="0901234567",
+            address=sqli_addr,
+            note=sqli_note,
+        )
+        created = get_order_for_user(order_id, 1)
+        assert created is not None
+        assert created["total"] == 1250000 * 2 + 420000
+        assert created["address"] == sqli_addr
+        assert created["note"] == sqli_note
+        assert len(list_order_items_for_user(order_id, 1)) == 2
+
+        # Vượt tồn kho -> ném ValidationError(409) và rollback toàn bộ
+        with pytest.raises(ValidationError) as exc_stock:
+            create_order_atomic(
+                user_id=1,
+                items=[(1, 999)],
+                phone="0901234567",
+                address="12 Nguyễn Trãi, Q1",
+            )
+        assert exc_stock.value.status == 409
+
+        # Mã sản phẩm không tồn tại -> ném ValidationError(400)
+        with pytest.raises(ValidationError) as exc_missing:
+            create_order_atomic(
+                user_id=1,
+                items=[(999999, 1)],
+                phone="0901234567",
+                address="12 Nguyễn Trãi, Q1",
+            )
+        assert exc_missing.value.status == 400
+
+
+def test_validation_error_page_shows_400_instead_of_404(client):
+    resp = client.get("/san-pham", query_string={"q": "x" * 61})
+    assert resp.status_code == 400
+    html = resp.get_data(as_text=True)
+    assert "400 – Dữ liệu không hợp lệ" in html
+    assert "404 – Không tìm thấy trang" not in html
+
+
+@pytest.mark.mysql_live
+def test_live_mysql84_utf8_search_sqli_and_idor():
+    """Kiểm chứng trực tiếp luồng TV3 trên MySQL 8.4 bằng tài khoản ứng dụng lanviet_app."""
+    if not mysql_is_reachable():
+        pytest.skip("MySQL 8.4 Docker container chưa chạy trên 127.0.0.1:3306")
+
+    live_app = create_app({"TESTING": True})
+    live_client = live_app.test_client()
+
+    # 1. Tìm kiếm tiếng Việt có dấu hoạt động đúng (không lỗi mojibake)
+    resp_vn = live_client.get("/api/products", query_string={"q": "Hồ điệp"})
+    assert resp_vn.status_code == 200
+    names = [p["name"] for p in resp_vn.get_json()["products"]]
+    assert names == ["Hồ điệp Trắng Ngọc", "Hồ điệp Tím Hoàng Gia"]
+
+    # 2. Payload SQLi & ký tự đại diện '%' bị vô hiệu hóa trên MySQL 8.4 thật
+    for payload in SQLI_PAYLOADS + ["%"]:
+        r = live_client.get("/api/products", query_string={"q": payload})
+        assert r.status_code == 200
+        assert r.get_json()["products"] == []
+
+    # 3. IDOR trên MySQL 8.4 thật: An chỉ xem được đơn #1/#2, bị chặn đơn #3 của Bình
+    login_resp = live_client.post(
+        "/dang-nhap",
+        data={"email": "an.nguyen@demo.local", "password": "LanViet@An2026!"},
+        follow_redirects=False,
+    )
+    assert login_resp.status_code == 302
+    assert live_client.get("/api/orders/1").status_code == 200
+    assert live_client.get("/api/orders/3").status_code == 404
+
+    # 4. Hợp đồng đặt hàng nguyên tử rollback sạch khi vượt tồn kho trên MySQL 8.4
+    with live_app.app_context():
+        with pytest.raises(ValidationError) as exc_info:
+            create_order_atomic(
+                user_id=1,
+                items=[(1, 999)],
+                phone="0901234567",
+                address="12 Nguyễn Trãi, Quận 1",
+            )
+        assert exc_info.value.status == 409
+

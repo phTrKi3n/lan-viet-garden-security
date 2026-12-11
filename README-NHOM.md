@@ -19,7 +19,7 @@
    ```powershell
    Copy-Item .env.flask.example .env
    ```
-2. Bật Docker Desktop và khởi chạy MySQL 8.4:
+2. Bật Docker Desktop và khởi chạy MySQL 8.4 (nếu đang ở nhánh khác chưa merge `tv3`, cần chạy thêm `db/init/03_privileges.sql` hoặc merge nhánh `tv3` để tạo sẵn tài khoản `lanviet_app`):
    ```powershell
    docker compose up -d
    ```

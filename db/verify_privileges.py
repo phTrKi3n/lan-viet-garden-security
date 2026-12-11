@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 import pymysql
 from dotenv import load_dotenv
+
+ACCOUNT_RE = re.compile(r"^[a-zA-Z0-9_]{1,32}$")
 
 load_dotenv()
 
@@ -57,6 +60,8 @@ def verify_live_privileges() -> list[str]:
             report.append(f"MySQL version={info['ver']} local_infile={info['local_infile']}")
 
             for account in (APP_USER, READONLY_USER, "lanviet_migrator"):
+                if not ACCOUNT_RE.match(account):
+                    raise ValueError(f"Invalid MySQL account name: {account}")
                 cur.execute(f"SHOW GRANTS FOR '{account}'@'%'")
                 grants = [list(row.values())[0] for row in cur.fetchall()]
                 report.append(f"GRANTS[{account}]: " + " | ".join(grants))
@@ -78,6 +83,17 @@ def verify_live_privileges() -> list[str]:
             orders_u1 = cur.fetchall()
             assert len(orders_u1) >= 1
             report.append(f"ALLOWED SELECT orders(user_id=1): rows={len(orders_u1)}")
+
+            # Thao tác được phép theo cột: UPDATE(stock) trên products (giữ nguyên số lượng) & INSERT audit_log
+            cur.execute("UPDATE products SET stock = stock WHERE id = %s", (1,))
+            report.append("ALLOWED UPDATE products.stock (column-level no-op)")
+
+            cur.execute(
+                "INSERT INTO audit_log (event, user_id, ip, user_agent, details, created_at) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                ("privilege_verify", None, "127.0.0.1", "verify_privileges.py", '{"ok": true}', 1775999999000),
+            )
+            report.append("ALLOWED INSERT audit_log (append-only)")
 
             # 2. Các thao tác PHẢI bị từ chối (Error 1142 / trigger 1644)
             denied_cases = [
