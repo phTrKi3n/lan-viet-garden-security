@@ -1,0 +1,78 @@
+{% from '_orchid_art.html' import orchid_art %}
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Lan Việt Garden - vườn lan cung cấp hồ điệp, dendro, cattleya, vanda chất lượng cao, giao tận nơi." />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}" />
+    <title>{% block title %}Lan Việt Garden - Hoa lan tươi đẹp{% endblock %}</title>
+  </head>
+  <body>
+    <header class="header">
+      <div class="container header__inner">
+        <a href="/" class="logo" aria-label="Lan Việt Garden - Trang chủ">
+          {{ orchid_art('#c2569b', '#f2c94c', 36, false) }}
+          <span>Lan Việt <em>Garden</em></span>
+        </a>
+
+        <nav id="main-nav" class="nav" aria-label="Điều hướng chính">
+          <ul class="nav__list">
+            <li><a href="/" class="nav__link">Trang chủ</a></li>
+            <li><a href="/san-pham" class="nav__link">Sản phẩm</a></li>
+          </ul>
+          <div class="nav__actions">
+            {% if current_user %}
+              <a href="/tai-khoan" class="nav__link">{{ current_user.full_name }}</a>
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn--ghost btn--sm">Đăng xuất</button>
+              </form>
+            {% else %}
+              <a href="{{ url_for('auth.login') }}" class="btn btn--primary btn--sm">Đăng nhập</a>
+            {% endif %}
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main>{% block content %}{% endblock %}</main>
+
+    <footer class="footer">
+      <div class="container footer__grid">
+        <div>
+          <h3 class="footer__brand">Lan Việt Garden</h3>
+          <p>Vườn lan gia đình từ Đà Lạt, mang vẻ đẹp tinh khôi của hoa lan đến mọi không gian sống.</p>
+        </div>
+        <div>
+          <h4>Khám phá</h4>
+          <ul>
+            <li><a href="/san-pham">Tất cả sản phẩm</a></li>
+            <li><a href="/">Trang chủ</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Tài khoản</h4>
+          <ul>
+            <li><a href="{{ url_for('auth.login') }}">Đăng nhập</a></li>
+            <li><a href="{{ url_for('auth.register') }}">Đăng ký</a></li>
+            <li><a href="/tai-khoan">Đơn hàng của tôi</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Liên hệ</h4>
+          <ul>
+            <li>123 Đường Hoa Lan, Đà Lạt</li>
+            <li>Hotline: 0900 000 000</li>
+            <li>Giờ mở cửa: 7:00 – 20:00</li>
+          </ul>
+        </div>
+      </div>
+      <p class="footer__copy">© {{ current_year }} Lan Việt Garden · Đồ án môn An toàn ứng dụng web và CSDL</p>
+    </footer>
+  </body>
+</html>
