@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Đăng nhập · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page auth">
+  <form class="form-card auth__card" method="post" action="{{ url_for('auth.login') }}" novalidate>
+    <h1>Đăng nhập</h1>
+    <input type="hidden" name="next" value="{{ next_url }}" />
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="{{ email }}" maxlength="254" autocomplete="username" required />
+    </div>
+    <div class="field">
+      <label for="password">Mật khẩu</label>
+      <input id="password" name="password" type="password" maxlength="72" autocomplete="off" required />
+    </div>
+    {% if error %}
+      <p class="alert alert--error" role="alert">{{ error }}</p>
+    {% endif %}
+    <button type="submit" class="btn btn--primary btn--block btn--lg">Đăng nhập</button>
+    <p class="auth__switch">Tài khoản demo: <code>an.nguyen@demo.local</code> / <code>binh.tran@demo.local</code></p>
+  </form>
+</div>
+{% endblock %}
