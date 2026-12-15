@@ -1,9 +1,12 @@
 services:
   mysql:
-    image: mysql:8.4
+    # DB-09 (TV4): khóa đúng bản vá 8.4 LTS bằng tag + digest; đổi bản phải cập nhật
+    # scripts/tv4/mysql_version_policy.json và chạy lại scripts/tv4/check_mysql_version.py --online
+    image: mysql:8.4.13.1@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
     container_name: lanviet-mysql-84
     restart: unless-stopped
     command:
+      # DB-04 (TV4): tắt LOAD DATA LOCAL INFILE phía máy chủ (phía client: flask_app/db.py local_infile=False)
       - "--local-infile=0"
       - "--character-set-server=utf8mb4"
       - "--collation-server=utf8mb4_unicode_ci"
