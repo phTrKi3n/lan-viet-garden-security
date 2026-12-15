@@ -29,6 +29,7 @@
             {% if current_user %}
               <a href="/tai-khoan" class="nav__link">{{ current_user.full_name }}</a>
               <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                 <button type="submit" class="btn btn--ghost btn--sm">Đăng xuất</button>
               </form>
             {% else %}
@@ -58,6 +59,7 @@
           <h4>Tài khoản</h4>
           <ul>
             <li><a href="{{ url_for('auth.login') }}">Đăng nhập</a></li>
+            <li><a href="{{ url_for('auth.register') }}">Đăng ký</a></li>
             <li><a href="/tai-khoan">Đơn hàng của tôi</a></li>
           </ul>
         </div>

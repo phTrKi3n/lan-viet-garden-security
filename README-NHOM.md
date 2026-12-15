@@ -19,7 +19,7 @@
    ```powershell
    Copy-Item .env.flask.example .env
    ```
-2. Bật Docker Desktop và khởi chạy MySQL 8.4 (nếu đang ở nhánh khác chưa merge `tv3`, cần chạy thêm `db/init/03_privileges.sql` hoặc merge nhánh `tv3` để tạo sẵn tài khoản `lanviet_app`):
+2. Bật Docker Desktop và khởi chạy MySQL 8.4. Việc cấp tài khoản `lanviet_app` (và migrator/readonly) do `db/provision_accounts.py` thực hiện với mật khẩu sinh ngẫu nhiên — `db/init/03_privileges.sql` chỉ là tài liệu ma trận quyền, KHÔNG tạo tài khoản. Quy trình đầy đủ: xem `docs/tv2/bootstrap-mysql84.md` (hoặc chạy `./db/bootstrap_mysql84.sh`):
    ```powershell
    docker compose up -d
    ```

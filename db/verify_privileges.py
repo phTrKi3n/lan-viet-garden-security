@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+from pathlib import Path
 
 import pymysql
 from dotenv import load_dotenv
@@ -12,14 +13,17 @@ ACCOUNT_RE = re.compile(r"^[a-zA-Z0-9_]{1,32}$")
 
 load_dotenv()
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from flask_app.security.db_config import (  # noqa: E402
+    DatabaseConfigError,
+    assert_distinct_credentials,
+    mysql_credentials,
+)
+
 HOST = os.environ.get("MYSQL_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MYSQL_PORT", "3306"))
 DATABASE = os.environ.get("MYSQL_DATABASE", "lan_viet_garden")
-ROOT_PASSWORD = os.environ.get("MYSQL_ROOT_PASSWORD", "DemoRoot!ChangeMe2026")
-APP_USER = os.environ.get("MYSQL_APP_USER", "lanviet_app")
-APP_PASSWORD = os.environ.get("MYSQL_APP_PASSWORD", "DemoApp!ChangeMe2026")
-READONLY_USER = os.environ.get("MYSQL_READONLY_USER", "lanviet_readonly")
-READONLY_PASSWORD = os.environ.get("MYSQL_READONLY_PASSWORD", "DemoReadOnly!ChangeMe2026")
 
 FORBIDDEN_PRIVS = (
     "ALL PRIVILEGES",
@@ -52,14 +56,20 @@ def connect(user: str, password: str) -> pymysql.Connection:
 def verify_live_privileges() -> list[str]:
     """Chạy kiểm chứng SHOW GRANTS và phép thử CRUD được phép / bị từ chối trên MySQL 8.4."""
     report: list[str] = []
+    # DB-01: không có mật khẩu mặc định; chỉ đọc credential khi thực sự kết nối live
+    # (import module không được ném lỗi cấu hình).
+    ADMIN_USER, ADMIN_PASSWORD = mysql_credentials("admin")
+    APP_USER, APP_PASSWORD = mysql_credentials("app")
+    READONLY_USER, READONLY_PASSWORD = mysql_credentials("readonly")
+    assert_distinct_credentials()
 
-    with connect("root", ROOT_PASSWORD) as root_conn:
+    with connect(ADMIN_USER, ADMIN_PASSWORD) as root_conn:
         with root_conn.cursor() as cur:
             cur.execute("SELECT VERSION() AS ver, @@local_infile AS local_infile")
             info = cur.fetchone()
             report.append(f"MySQL version={info['ver']} local_infile={info['local_infile']}")
 
-            for account in (APP_USER, READONLY_USER, "lanviet_migrator"):
+            for account in (APP_USER, READONLY_USER, os.environ.get("MYSQL_MIGRATOR_USER", "lanviet_migrator")):
                 if not ACCOUNT_RE.match(account):
                     raise ValueError(f"Invalid MySQL account name: {account}")
                 cur.execute(f"SHOW GRANTS FOR '{account}'@'%'")
@@ -104,7 +114,7 @@ def verify_live_privileges() -> list[str]:
                 ("UPDATE users SET role = 'admin' WHERE id = 1", "UPDATE users.role"),
                 ("DELETE FROM audit_log WHERE id = 1", "DELETE FROM audit_log"),
                 ("UPDATE audit_log SET event = 'tamper' WHERE id = 1", "UPDATE audit_log"),
-                ("CREATE USER 'rogue'@'%' IDENTIFIED BY 'Pass!12345'", "CREATE USER"),
+                ("CREATE USER 'rogue'@'%' IDENTIFIED BY 'Tv2RogueProbe#2026x'", "CREATE USER"),
             ]
             for sql, label in denied_cases:
                 try:

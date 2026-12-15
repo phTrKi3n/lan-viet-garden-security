@@ -9,6 +9,7 @@ from typing import Any
 
 import pymysql
 import pytest
+from pymysql.err import IntegrityError as PyMySQLIntegrityError
 from werkzeug.security import generate_password_hash
 
 from flask_app import create_app
@@ -16,6 +17,7 @@ from flask_app import create_app
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 _PLACEHOLDER_RE = re.compile(r"%s")
+_FOR_UPDATE_RE = re.compile(r"\s+FOR\s+UPDATE\b", re.IGNORECASE)
 
 
 class _SQLiteDictCursor:
@@ -35,8 +37,19 @@ class _SQLiteDictCursor:
 
     def execute(self, sql: str, params: tuple[Any, ...] = ()) -> int:
         adapted = sql.replace("ESCAPE '\\\\'", "ESCAPE '\\'")
+        # SQLite không hỗ trợ SELECT ... FOR UPDATE: chỉ bỏ khóa ở ADAPTER TEST,
+        # production code vẫn giữ nguyên FOR UPDATE cho MySQL (xem E.5).
+        adapted = _FOR_UPDATE_RE.sub("", adapted)
         adapted = _PLACEHOLDER_RE.sub("?", adapted)
-        self._cur = self._conn.execute(adapted, params)
+        try:
+            self._cur = self._conn.execute(adapted, params)
+        except sqlite3.IntegrityError as exc:
+            # Quy đổi lỗi SQLite sang mã lỗi MySQL để production code chỉ cần bắt
+            # pymysql.err.IntegrityError theo mã (1062 = ER_DUP_ENTRY, 1452 = FK).
+            message = str(exc)
+            upper = message.upper()
+            code = 1062 if "UNIQUE" in upper else (1452 if "FOREIGN KEY" in upper else 1)
+            raise PyMySQLIntegrityError(code, message) from exc
         self.lastrowid = self._cur.lastrowid or 0
         return self._cur.rowcount
 
@@ -223,25 +236,206 @@ def client(app):
 
 
 def login_as(client, email: str, password: str):
+    """Đăng nhập thật qua form: GET lấy CSRF token, POST kèm token + cookie của cùng browser."""
+    page = client.get("/dang-nhap")
+    assert page.status_code == 200, "trang đăng nhập phải render được để lấy CSRF token"
     return client.post(
         "/dang-nhap",
-        data={"email": email, "password": password},
+        data={"email": email, "password": password, "csrf_token": extract_csrf(page)},
         follow_redirects=False,
     )
 
 
+def extract_csrf(response) -> str:
+    """Parse hidden csrf_token từ HTML form (không tắt CSRF trong test)."""
+    html = response.get_data(as_text=True)
+    match = re.search(r'name="csrf_token"\s+value="([^"]+)"', html)
+    assert match, "không tìm thấy csrf_token trong form"
+    return match.group(1)
+
+
 def mysql_is_reachable() -> bool:
+    """Kiểm tra target MySQL live có sẵn sàng cho test hay không.
+
+    Yêu cầu ĐỒNG THỜI: opt-in tường minh ``TV2_ALLOW_MYSQL_LIVE=1`` và đầy đủ cấu hình kết nối
+    (MYSQL_HOST, MYSQL_PORT, MYSQL_DATABASE, MYSQL_APP_USER, MYSQL_APP_PASSWORD).
+    Marker ``mysql_live`` một mình KHÔNG mở kết nối (xem pytest.ini). Thiếu bất kỳ mục nào -> fail closed.
+    """
+    settings = live_mysql_settings()
+    if settings is None:
+        return False
     try:
         conn = pymysql.connect(
-            host=os.environ.get("MYSQL_HOST", "127.0.0.1"),
-            port=int(os.environ.get("MYSQL_PORT", "3306")),
-            user="root",
-            password=os.environ.get("MYSQL_ROOT_PASSWORD", "DemoRoot!ChangeMe2026"),
-            database=os.environ.get("MYSQL_DATABASE", "lan_viet_garden"),
-            connect_timeout=2,
+            host=settings["host"],
+            port=settings["port"],
+            user=settings["user"],
+            password=settings["password"],
+            database=settings["database"],
+            charset="utf8mb4",
+            cursorclass=pymysql.cursors.DictCursor,
+            autocommit=True,
             local_infile=False,
+            connect_timeout=2,
         )
-        conn.close()
-        return True
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT DATABASE() AS db, CURRENT_USER() AS account")
+                info = cur.fetchone()
+        finally:
+            conn.close()
     except Exception:
         return False
+    # Xác minh đúng server/database/port và tài khoản hiệu lực thay vì tin cấu hình.
+    # @@port là cổng server lắng nghe (3306 trong container), không phải cổng ánh xạ ra ngoài;
+    # cổng đích được kiểm chứng bằng chính kết nối TCP tới settings["port"] ở trên.
+    account = str(info["account"])
+    return info["db"] == settings["database"] and account.split("@", 1)[0] == settings["user"]
+
+
+LIVE_MYSQL_REQUIRED_ENV = ("MYSQL_HOST", "MYSQL_PORT", "MYSQL_DATABASE", "MYSQL_APP_USER", "MYSQL_APP_PASSWORD")
+
+
+def live_mysql_settings() -> dict[str, Any] | None:
+    """Trả cấu hình live đã validate hoặc None (fail closed). Không bao giờ chứa giá trị mặc định."""
+    if os.environ.get("TV2_ALLOW_MYSQL_LIVE") != "1":
+        return None
+    if any(not os.environ.get(name) for name in LIVE_MYSQL_REQUIRED_ENV):
+        return None
+    try:
+        port = int(os.environ["MYSQL_PORT"])
+    except ValueError:
+        return None
+    return {
+        "host": os.environ["MYSQL_HOST"],
+        "port": port,
+        "database": os.environ["MYSQL_DATABASE"],
+        "user": os.environ["MYSQL_APP_USER"],
+        "password": os.environ["MYSQL_APP_PASSWORD"],
+    }
+
+
+def require_live_mysql() -> dict[str, Any]:
+    """Skip có lý do rõ ràng nếu chưa opt-in/cấu hình, raise nếu opt-in nhưng target không tới được."""
+    settings = live_mysql_settings()
+    if settings is None:
+        pytest.skip("Chưa opt-in TV2_ALLOW_MYSQL_LIVE=1 hoặc thiếu MYSQL_* (không tự kết nối MySQL)")
+    if not mysql_is_reachable():
+        pytest.fail(
+            "TV2_ALLOW_MYSQL_LIVE=1 nhưng không kết nối/không xác minh được target MySQL "
+            f"{settings['host']}:{settings['port']}/{settings['database']} với tài khoản {settings['user']}"
+        )
+    return settings
+
+
+def require_admin_mysql() -> dict[str, Any]:
+    """Cấu hình tài khoản QUẢN TRỊ riêng cho phép thử quyền; không dùng cho request Flask thường."""
+    require_live_mysql()
+    user = os.environ.get("MYSQL_ADMIN_USER")
+    password = os.environ.get("MYSQL_ADMIN_PASSWORD")
+    if not user or not password:
+        pytest.skip("Thiếu MYSQL_ADMIN_USER/MYSQL_ADMIN_PASSWORD cho phép thử quyền quản trị")
+    return {"user": user, "password": password}
+
+
+def require_live_destructive() -> dict[str, Any]:
+    """Phép thử tạo/xóa tài khoản test cần thêm xác nhận target dùng một lần."""
+    admin = require_admin_mysql()
+    if os.environ.get("TV2_ALLOW_MYSQL_DESTRUCTIVE") != "1" or os.environ.get("TV2_MYSQL_TARGET_CONFIRMED") != "1":
+        pytest.skip("Thiếu TV2_ALLOW_MYSQL_DESTRUCTIVE=1 + TV2_MYSQL_TARGET_CONFIRMED=1 cho target dùng một lần")
+    return admin
+
+
+# Đánh dấu tài nguyên của riêng lần chạy này; DB dùng một lần vẫn có thể chứa dữ liệu nhóm khác.
+_RUN_MARK = os.environ.get("TV2_RUN_MARK")
+
+
+def _admin_connect(settings: dict[str, Any], admin: dict[str, Any]) -> Any:
+    from flask_app.db import quote_ident
+
+    return pymysql.connect(
+        host=settings["host"], port=settings["port"], user=admin["user"], password=admin["password"],
+        autocommit=True, local_infile=False, cursorclass=pymysql.cursors.DictCursor,
+    )
+
+
+def verify_disposable_ownership(settings: dict[str, Any], admin: dict[str, Any]) -> None:
+    """CR-30: xác minh target THẬT (không chỉ biến môi trường) trước mọi thao tác ghi.
+
+    - Cổng không được trùng MySQL chia sẻ mặc định 3306.
+    - Tài khoản ứng dụng phải tồn tại và là tài khoản của dự án trên chính server đó.
+    - Tài khoản quản trị không được trùng tài khoản ứng dụng.
+    """
+    from flask_app.db import quote_ident
+
+    if settings["port"] == 3306:
+        pytest.fail("CR-30: từ chối cổng MySQL chia sẻ mặc định 3306 cho test ghi dữ liệu")
+    if admin["user"] == settings["user"]:
+        pytest.fail("CR-30: tài khoản quản trị trùng tài khoản ứng dụng")
+    conn = _admin_connect(settings, admin)
+    try:
+        with conn.cursor() as cur:
+            # @@port là cổng server nghe bên trong (container: 3306) - chỉ ghi nhận, không so với cổng host.
+            cur.execute("SELECT @@port AS port, VERSION() AS version")
+            info = cur.fetchone()
+            assert info["version"], "không đọc được phiên bản server"
+            cur.execute(
+                "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = %s",
+                (settings["database"],),
+            )
+            assert cur.fetchone() is not None, "database đích không tồn tại trên target"
+            cur.execute("SELECT User FROM mysql.user WHERE User = %s AND Host = '%%'", (settings["user"],))
+            assert cur.fetchone() is not None, "tài khoản ứng dụng không tồn tại trên target"
+            cur.execute("SELECT COUNT(*) AS n FROM mysql.user WHERE User LIKE 'lanviet\\_%%'")
+            assert cur.fetchone()["n"] >= 1, "không thấy tài khoản dự án nào"
+    finally:
+        conn.close()
+
+
+@pytest.fixture()
+def disposable_live():
+    """Reset trạng thái biến đổi của target demo dùng một lần trước/sau mỗi live test.
+
+    Chỉ chạy khi target đã được xác nhận dùng một lần (TV2_MYSQL_TARGET_CONFIRMED=1) và
+    có credential quản trị; xác minh ownership thật rồi mới reset bộ đếm khóa của users.
+
+    Các test GHI dữ liệu (dùng fixture này): WA04-LIVE-01..04, WB02-13, DB07 live,
+    CR-29 live. Test chỉ đọc không dùng fixture này.
+    """
+    from flask_app.db import quote_ident
+
+    settings = require_live_mysql()
+    admin = require_admin_mysql()
+    if os.environ.get("TV2_MYSQL_TARGET_CONFIRMED") != "1":
+        pytest.skip("Thiếu TV2_MYSQL_TARGET_CONFIRMED=1 cho target dùng một lần")
+    verify_disposable_ownership(settings, admin)
+    db = quote_ident(settings["database"])
+
+    def _reset():
+        conn = _admin_connect(settings, admin)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(f"DELETE FROM {db}.sessions")
+                cur.execute(f"UPDATE {db}.users SET failed_logins = 0, locked_until = NULL")
+                if _RUN_MARK:
+                    cur.execute(f"DELETE FROM {db}.audit_log WHERE user_agent = %s", (_RUN_MARK,))
+        finally:
+            conn.close()
+
+    _reset()
+    yield settings
+    _reset()
+
+
+def live_app():
+    """App dùng ĐÚNG cấu hình live đã validate (cùng biến môi trường với mysql_is_reachable)."""
+    settings = require_live_mysql()
+    return create_app(
+        {
+            "TESTING": True,
+            "MYSQL_HOST": settings["host"],
+            "MYSQL_PORT": settings["port"],
+            "MYSQL_DATABASE": settings["database"],
+            "MYSQL_USER": settings["user"],
+            "MYSQL_PASSWORD": settings["password"],
+        }
+    )

@@ -165,12 +165,9 @@ def test_live_mysql84_utf8_search_sqli_and_idor():
         assert r.status_code == 200
         assert r.get_json()["products"] == []
 
-    # 3. IDOR trên MySQL 8.4 thật: An chỉ xem được đơn #1/#2, bị chặn đơn #3 của Bình
-    login_resp = live_client.post(
-        "/dang-nhap",
-        data={"email": "an.nguyen@demo.local", "password": "LanViet@An2026!"},
-        follow_redirects=False,
-    )
+    # 3. IDOR trên MySQL thật: An chỉ xem được đơn #1/#2, bị chặn đơn #3 của Bình
+    # CR-17: lấy CSRF token thật qua helper login_as (không miễn trừ CSRF cho đăng nhập).
+    login_resp = login_as(live_client, "an.nguyen@demo.local", "LanViet@An2026!")
     assert login_resp.status_code == 302
     assert live_client.get("/api/orders/1").status_code == 200
     assert live_client.get("/api/orders/3").status_code == 404

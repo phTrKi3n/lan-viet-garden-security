@@ -1,6 +1,7 @@
 """Khởi tạo ứng dụng Flask (Lan Việt Garden - phiên bản Python/MySQL 8.4)."""
 from __future__ import annotations
 
+import os
 from datetime import datetime
 from typing import Any
 
@@ -11,6 +12,9 @@ from flask_app.db import close_db
 from flask_app.routes.catalog import catalog_bp
 from flask_app.routes.orders import orders_bp
 from flask_app.security.auth import auth_bp, get_current_user
+from flask_app.security.csrf import init_csrf
+from flask_app.security.session import init_session
+from flask_app.security.throttle import init_throttle
 from flask_app.security.validate import PATTERNS, ValidationError
 
 ORDER_STATUS_LABELS = {
@@ -48,6 +52,12 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
     app.config.update(Config.from_env())
     if config_override:
         app.config.update(config_override)
+    explicit_secret = bool(config_override and config_override.get("SECRET_KEY"))
+    if not app.config.get("TESTING") and not explicit_secret and not os.environ.get("FLASK_SECRET_KEY"):
+        # Fail-fast: SECRET_KEY sinh lại mỗi tiến trình sẽ làm mọi cookie phiên mất hiệu lực sau restart.
+        raise RuntimeError(
+            "Thiếu FLASK_SECRET_KEY. Đặt biến môi trường (xem .env.flask.example) trước khi chạy ứng dụng."
+        )
 
     # Bật autoescape cho mọi template HTML/Jinja2 (nền tảng chống XSS - WA-01)
     app.jinja_options = {**app.jinja_options, "autoescape": True}
@@ -84,6 +94,12 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()"
         return response
+
+    # Thứ tự hook before_request (đăng ký trước chạy trước):
+    # 1) load_session  -> 2) sync_csrf_seed -> 3) CSRFProtect.validate_csrf -> 4) route auth
+    init_session(app)
+    init_csrf(app, secure=bool(app.config.get("SESSION_COOKIE_SECURE")))
+    init_throttle(app)
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(catalog_bp)

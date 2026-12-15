@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import Mapping
+
+from werkzeug.datastructures import MultiDict
 
 
 class ValidationError(ValueError):
@@ -23,6 +26,9 @@ PATTERNS = {
     "email": re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,185}\.[A-Za-z]{2,24}$"),
     "phone": re.compile(r"^(0|\+84)[0-9]{9,10}$"),
     "hex_color": re.compile(r"^#[0-9a-fA-F]{6}$"),
+    # Tên người: bắt đầu bằng chữ cái Unicode, các ký tự sau là chữ cái, dấu kết hợp,
+    # khoảng trắng, nháy đơn, gạch nối, dấu chấm (tương đương \p{L}[\p{L}\p{M} .'-]* của policy Node).
+    "person_name": re.compile(r"^[^\W\d_](?:[^\W\d_]|[ .'-])*$"),
 }
 
 
@@ -73,3 +79,58 @@ def validate_positive_id(raw_id: object, field: str = "id") -> int:
         raise ValidationError(field, "Mã định danh không hợp lệ.", status=404)
     cleaned = clean_str(raw_id, field, max_len=10, pattern=PATTERNS["id"])
     return int(cleaned)
+
+
+# ---------------------------------------------------------------------------
+# Kiểm tra riêng cho xác thực (TV2: TV2-01R authentication)
+# ---------------------------------------------------------------------------
+
+_EMAIL_MAX = 254
+_PASSWORD_MIN_CHARS = 10
+_PASSWORD_MAX_BYTES = 72  # Giới hạn legacy: phần sau 72 byte không bao giờ được xét khi verify
+
+
+def normalize_email(value: object) -> str:
+    """Chuẩn hóa email dùng chung cho đăng nhập và đăng ký (NFC + trim + lowercase)."""
+    return clean_str(value, "email", min_len=5, max_len=_EMAIL_MAX, pattern=PATTERNS["email"]).lower()
+
+
+def password(value: object, field: str = "password", email_addr: str = "") -> str:
+    """Chính sách mật khẩu legacy: 10 ký tự – 72 byte UTF-8, đủ 4 loại ký tự, không chứa local-part.
+
+    Không trim/normalize: mật khẩu được kiểm tra và băm nguyên văn.
+    """
+    if not isinstance(value, str) or not value:
+        raise ValidationError(field, "Vui lòng nhập mật khẩu.")
+    if len(value) < _PASSWORD_MIN_CHARS or len(value.encode("utf-8")) > _PASSWORD_MAX_BYTES:
+        raise ValidationError(field, "Mật khẩu phải dài từ 10 ký tự (tối đa 72 byte).")
+    kinds = sum(
+        1
+        for kind in (re.compile(r"[a-z]"), re.compile(r"[A-Z]"), re.compile(r"[0-9]"), re.compile(r"[^A-Za-z0-9]"))
+        if kind.search(value)
+    )
+    if kinds < 4:
+        raise ValidationError(field, "Mật khẩu phải có chữ thường, chữ hoa, chữ số và ký tự đặc biệt.")
+    local = email_addr.split("@")[0].lower() if email_addr else ""
+    if len(local) >= 3 and local in value.lower():
+        raise ValidationError(field, "Mật khẩu không được chứa tên đăng nhập.")
+    return value
+
+
+def whitelisted_form(form: MultiDict[str, str], allowed: tuple[str, ...]) -> dict[str, str]:
+    """Chỉ nhận đúng các field cho phép, từ chối field lạ hoặc field scalar bị gửi nhiều giá trị.
+
+    Chống mass assignment (role, user_id, password_hash, failed_logins, locked_until...) và
+    chống parameter pollution trên các field scalar.
+    """
+    if not isinstance(form, Mapping):
+        raise ValidationError("body", "Dữ liệu gửi lên không hợp lệ.")
+    values: dict[str, str] = {}
+    for key in form.keys():
+        if key not in allowed:
+            raise ValidationError(str(key), "Trường không được phép.")
+        all_values = form.getlist(key)
+        if len(all_values) > 1:
+            raise ValidationError(str(key), "Trường không được gửi nhiều giá trị.")
+        values[str(key)] = all_values[0]
+    return values

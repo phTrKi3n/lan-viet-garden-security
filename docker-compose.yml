@@ -1,3 +1,7 @@
+# DB-01/CR-28: KHÔNG có mật khẩu mặc định trong file này.
+# Quy trình bootstrap tái lập đầy đủ: db/bootstrap_mysql84.sh (xem docs/tv2/bootstrap-mysql84.md).
+# Credential MySQL lấy từ file secret cục bộ 0600 (do db/provision_accounts.py sinh) qua
+# TV2_MYSQL_SECRET_FILE, hoặc biến môi trường. Thiếu credential -> từ chối khởi động.
 services:
   mysql:
     image: mysql:8.4
@@ -7,16 +11,23 @@ services:
       - "--local-infile=0"
       - "--character-set-server=utf8mb4"
       - "--collation-server=utf8mb4_unicode_ci"
+    env_file:
+      # Chỉ chứa credential MySQL do provisioning sinh (không commit).
+      - ${TV2_MYSQL_SECRET_FILE:?Thiếu TV2_MYSQL_SECRET_FILE trỏ tới file secret MySQL}
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-DemoRoot!ChangeMe2026}
+      # Credential quản trị bootstrap do người chạy sinh (không có mặc định trong repo).
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Bắt buộc MYSQL_ROOT_PASSWORD - không có mặc định}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-lan_viet_garden}
     ports:
+      # Chỉ loopback: không lộ CSDL ra mạng ngoài.
       - "127.0.0.1:3306:3306"
     volumes:
+      # Thứ tự: init script của image chạy 01_schema -> 02_seed (không tự động cấp tài khoản).
       - ./db/init:/docker-entrypoint-initdb.d:ro
       - lanviet_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      # Mật khẩu chỉ nằm trong environment của container, không hiện trên command line host.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
       interval: 5s
       timeout: 5s
       retries: 20

@@ -1,24 +1,26 @@
--- Ma trận phân quyền tối thiểu trên MySQL 8.4 (TV3 · DB-03)
--- Tách biệt tài khoản khởi tạo schema (lanviet_migrator), tài khoản ứng dụng (lanviet_app)
--- và tài khoản chỉ đọc danh mục (lanviet_readonly). KHÔNG dùng root cho ứng dụng web.
+-- Ma trận phân quyền nghiệp vụ tối thiểu (TV3 · DB-03)
+-- DB-01/CR-28: file này KHÔNG tạo tài khoản và KHÔNG chứa mật khẩu.
+-- Tài khoản (migrator/app/readonly) được cấp bằng db/provision_accounts.py với mật khẩu
+-- sinh ngẫu nhiên; credential nằm ngoài Git trong file secret cục bộ 0600.
+-- Ứng dụng kết nối bằng lanviet_app (không dùng root) qua MYSQL_APP_USER/MYSQL_APP_PASSWORD
+-- hoặc TV2_MYSQL_SECRET_FILE (env thắng file).
+--
+-- Quy trình đầy đủ từ môi trường trống (không tự chạy bởi docker-entrypoint-initdb.d):
+--   1. Sinh credential quản trị bootstrap (không in ra màn hình).
+--   2. Khởi động MySQL 8.4 cô lập (loopback-only, cổng nội bộ).
+--   3. Nạp 01_schema.sql rồi 02_seed.sql.
+--   4. python3 db/provision_accounts.py --host ... --port ... --database ... --out <secret 0600>
+--   5. python3 db/verify_privileges.py  (kiểm chứng quyền hiệu lực thực tế)
+--   6. set -a; . <secret file>; set +a   rồi chạy Flask.
+-- Tự động hóa một chuỗi tái lập: db/bootstrap_mysql84.sh
+--
 
-CREATE USER IF NOT EXISTS 'lanviet_migrator'@'%' IDENTIFIED BY 'DemoMigrator!ChangeMe2026';
-GRANT ALL PRIVILEGES ON lan_viet_garden.* TO 'lanviet_migrator'@'%';
-
-CREATE USER IF NOT EXISTS 'lanviet_app'@'%' IDENTIFIED BY 'DemoApp!ChangeMe2026';
-REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'lanviet_app'@'%';
-
--- Chỉ cấp quyền nghiệp vụ tối thiểu theo từng bảng/cột
-GRANT SELECT, UPDATE (stock) ON lan_viet_garden.products TO 'lanviet_app'@'%';
-GRANT SELECT, INSERT, UPDATE (password_hash, failed_logins, locked_until) ON lan_viet_garden.users TO 'lanviet_app'@'%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON lan_viet_garden.sessions TO 'lanviet_app'@'%';
-GRANT SELECT, INSERT ON lan_viet_garden.orders TO 'lanviet_app'@'%';
-GRANT SELECT, INSERT ON lan_viet_garden.order_items TO 'lanviet_app'@'%';
-GRANT INSERT ON lan_viet_garden.contact_messages TO 'lanviet_app'@'%';
-GRANT INSERT ON lan_viet_garden.audit_log TO 'lanviet_app'@'%';
-
-CREATE USER IF NOT EXISTS 'lanviet_readonly'@'%' IDENTIFIED BY 'DemoReadOnly!ChangeMe2026';
-REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'lanviet_readonly'@'%';
-GRANT SELECT ON lan_viet_garden.products TO 'lanviet_readonly'@'%';
-
-FLUSH PRIVILEGES;
+-- Quyền nghiệp vụ của tài khoản ứng dụng (giữ nguyên ngữ nghĩa TV3):
+--   SELECT, UPDATE (stock)                                   ON lan_viet_garden.products
+--   SELECT, INSERT, UPDATE (password_hash, failed_logins, locked_until) ON lan_viet_garden.users
+--   SELECT, INSERT, UPDATE, DELETE                           ON lan_viet_garden.sessions
+--   SELECT, INSERT                                          ON lan_viet_garden.orders
+--   SELECT, INSERT                                          ON lan_viet_garden.order_items
+--   INSERT                                                  ON lan_viet_garden.contact_messages
+--   INSERT                                                  ON lan_viet_garden.audit_log
+-- Xem db/provision_accounts.py::_APP_GRANTS và tests/test_db03_privileges.py (kiểm tra tĩnh).
