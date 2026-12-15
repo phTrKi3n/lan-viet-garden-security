@@ -1,0 +1,62 @@
+Các route của ứng dụng (app.url_map):
+  /                                    GET        catalog.home                 route động (HTML/JSON)
+  /api/orders                          GET        orders.api_orders            route động (HTML/JSON)
+  /api/orders/<raw_order_id>           GET        orders.api_order_detail      route động (HTML/JSON)
+  /api/products                        GET        catalog.api_products         route động (HTML/JSON)
+  /api/products/<slug>                 GET        catalog.api_product_detail   route động (HTML/JSON)
+  /dang-nhap                           GET,POST   auth.login                   route động (HTML/JSON)
+  /dang-xuat                           POST       auth.logout                  route động (HTML/JSON)
+  /san-pham                            GET        catalog.products_page        route động (HTML/JSON)
+  /san-pham/<slug>                     GET        catalog.product_detail_page  route động (HTML/JSON)
+  /static/<path:filename>              GET        static                       PHỤC VỤ TỆP từ flask_app/static
+  /tai-khoan                           GET        orders.account_page          route động (HTML/JSON)
+  /tai-khoan/don-hang/<raw_order_id>   GET        orders.order_detail_page     route động (HTML/JSON)
+=> Số route phục vụ tệp tĩnh: 1 (/static/<path:filename>)
+
+Thư mục công khai duy nhất: flask_app/static/
+  [CÔNG KHAI] /static/css/global.css
+  [CÔNG KHAI] /static/css/home.css
+  [CÔNG KHAI] /static/css/pages.css
+  [CÔNG KHAI] /static/favicon.svg
+
+Vị trí KHÔNG được phục vụ (ngoài webroot):
+  [ẨN] .env                   cấu hình bí mật (gitignore)
+  [ẨN] logs/                  log ứng dụng, LOG_DIR = logs/
+  [ẨN] backups/               bản sao lưu, BACKUP_DIR = backups/
+  [ẨN] flask_app/*.py         mã nguồn
+  [ẨN] flask_app/templates/   template Jinja2 (chỉ render phía máy chủ)
+  [ẨN] db/                    schema, dữ liệu mẫu, phân quyền
+  [ẨN] scripts/               script vận hành
+  [ẨN] docker-compose.yml     cấu hình triển khai
+
+Dò HTTP vào http://127.0.0.1:5000 (gửi nguyên văn đường dẫn, không chuẩn hóa):
+   #  Đường dẫn                              Mong đợi  Thực tế  Rò rỉ  KQ   Mô tả
+   1  /static/css/global.css                      200      200  không  OK  Tệp công khai hợp lệ
+   2  /static/favicon.svg                         200      200  không  OK  Tệp công khai hợp lệ
+   3  /static/                                    404      404  không  OK  Không liệt kê thư mục static
+   4  /static/css/                                404      404  không  OK  Không liệt kê thư mục con
+   5  /.env                                       404      404  không  OK  Tệp cấu hình bí mật ở gốc repo
+   6  /.env.flask.example                         404      404  không  OK  Tệp cấu hình mẫu
+   7  /static/../.env                             404      404  không  OK  Path traversal ../
+   8  /static/%2e%2e/.env                         404      404  không  OK  Path traversal mã hóa %2e%2e
+   9  /static/..%2f.env                           404      404  không  OK  Path traversal mã hóa %2f
+  10  /static/..%5c.env                           404      404  không  OK  Path traversal dấu \ (Windows)
+  11  /static/../../run.py                        404      404  không  OK  Đọc mã nguồn qua traversal
+  12  /logs/wb05_probe.log                        404      404  không  OK  Log ứng dụng
+  13  /logs/app.log                               404      404  không  OK  Log ứng dụng
+  14  /static/../../logs/wb05_probe.log           404      404  không  OK  Log qua traversal
+  15  /backups/wb05_probe.sql                     404      404  không  OK  Bản sao lưu
+  16  /static/../../backups/wb05_probe.sql        404      404  không  OK  Bản sao lưu qua traversal
+  17  /flask_app/config.py                        404      404  không  OK  Mã nguồn cấu hình
+  18  /config.py                                  404      404  không  OK  Mã nguồn cấu hình
+  19  /run.py                                     404      404  không  OK  Mã nguồn điểm chạy
+  20  /templates/base.html                        404      404  không  OK  Template gốc
+  21  /static/../templates/base.html              404      404  không  OK  Template qua traversal
+  22  /db/init/01_schema.sql                      404      404  không  OK  Script schema
+  23  /docker-compose.yml                         404      404  không  OK  Cấu hình triển khai
+  24  /.git/config                                404      404  không  OK  Thư mục .git
+  25  /static/wb05_probe.bak                      404      404  không  OK  Tệp .bak lỡ nằm trong static
+  26  /static/.wb05_probe                         404      404  không  OK  Dotfile lỡ nằm trong static
+  27  /static/css/wb05_probe.sql                  404      404  không  OK  Tệp .sql lỡ nằm trong static
+=> 27 phép dò, tệp mẫu chứa chuỗi đánh dấu WB05_PROBE_MARKER_7f3a đã xóa sau khi dò
+WB05_HTTP_PROBE_PASSED
