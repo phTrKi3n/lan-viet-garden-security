@@ -91,10 +91,45 @@ def _effective_privileges(cur) -> set[str]:
     return set(rows)
 
 
+def _mandatory_roles(cur) -> list[str]:
+    """Danh sách role bắt buộc (mandatory_roles): tự động kích hoạt cho MỌI tài khoản."""
+    cur.execute("SELECT @@GLOBAL.mandatory_roles AS mandatory_roles")
+    raw = cur.fetchone()["mandatory_roles"] or ""
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def _role_parents(cur, role: str) -> list[str]:
+    """Role được cấp cho `role` (kế thừa lồng), đọc từ mysql.role_edges."""
+    cur.execute(
+        "SELECT FROM_USER, FROM_HOST FROM mysql.role_edges WHERE TO_USER = %s AND TO_HOST = %s",
+        (role.split("@")[0], "%"),
+    )
+    return [f"{row['FROM_USER']}@{row['FROM_HOST']}" for row in cur.fetchall()]
+
+
+def _effective_role_set(cur, user: str) -> set[str]:
+    """Bao đóng bắc cầu của role cho MỘT tài khoản: role được cấp trực tiếp + mandatory roles + kế thừa."""
+    mandatory = set(_mandatory_roles(cur))
+    visited: set[str] = set()
+    pending = [f"{user}@%"] + _role_parents(cur, f"{user}@%")
+    while pending:
+        role = pending.pop()
+        if role in visited:
+            continue
+        visited.add(role)
+        pending.extend(_role_parents(cur, role))
+    visited.discard(f"{user}@%")
+    # Mandatory roles luôn kích hoạt cho mọi tài khoản, kể cả khi không có cạnh role_edges.
+    return visited | mandatory
+
+
 def test_cr29_no_roles_or_default_roles_on_project_accounts():
     with _admin_conn() as conn:
         with conn.cursor() as cur:
             for label, user in _account_names().items():
+                # CURRENT_ROLE() = NONE KHÔNG suy ra không có role: mandatory roles tự kích hoạt.
+                effective = _effective_role_set(cur, user)
+                assert effective == set(), f"{label} có role hiệu lực (cấp/kế thừa/mandatory): {effective}"
                 assert _granted_roles(cur, user) == [], f"{label} có role được cấp"
                 assert _default_roles(cur, user) == [], f"{label} có default role"
 

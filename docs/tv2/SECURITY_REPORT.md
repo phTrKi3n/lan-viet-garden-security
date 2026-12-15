@@ -9,7 +9,7 @@ WB-02 (phiên), WA-02 (CSRF), WA-04 (brute-force), DB-01 (mật khẩu/tài kho�
 ## Biện pháp theo tiêu chí
 
 ### WB-02 — Phiên phía máy chủ
-- Cookie phiên `HttpOnly`, `SameSite=Lax` (cấu hình được), `Secure` khi bật.
+- Cookie phiên `HttpOnly`, `SameSite=Strict` (cấu hình được), `Secure` khi bật.
 - Xoay phiên khi đăng nhập; hủy phiên khi đăng xuất.
 - Xác thực phiên có khóa dòng (`SELECT ... FOR UPDATE`), đọc đầy đủ trạng thái, lấy thời gian *sau* khóa, kiểm tra hết hạn idle + tuyệt đối, cập nhật `last_seen` đơn điệu rồi commit trước khi công bố session request-local.
 - Không làm mới phiên đã hết hạn; không tái tạo phiên đã thu hồi; dòng thiếu → không xác thực; lỗi DB → fail closed.

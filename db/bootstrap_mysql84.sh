@@ -30,8 +30,11 @@ cleanup() { "$ENGINE" rm -f "$CONTAINER" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 echo "== 2. Khởi động MySQL 8.4 cô lập (127.0.0.1:$PORT) =="
+# Mật khẩu root KHÔNG bao giờ đi qua argv/`docker inspect`: file 0600 được mount read-only,
+# image đọc qua MYSQL_ROOT_PASSWORD_FILE (CR-28).
 "$ENGINE" run -d --name "$CONTAINER" \
-  -e MYSQL_ROOT_PASSWORD="$(cat "$RUN_DIR/root.pw")" \
+  -e MYSQL_ROOT_PASSWORD_FILE=/run/secrets/mysql-root.pw \
+  -v "$RUN_DIR/root.pw:/run/secrets/mysql-root.pw:ro" \
   -p "127.0.0.1:$PORT:3306" mysql:8.4 --local-infile=0 >/dev/null
 # mysqladmin ping trả thành công cả khi server đang init (root bị từ chối): chờ truy vấn thật,
 # dùng option-file 0600 trong container để mật khẩu không xuất hiện trên argv.

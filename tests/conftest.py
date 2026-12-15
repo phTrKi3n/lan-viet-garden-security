@@ -346,7 +346,9 @@ def require_live_destructive() -> dict[str, Any]:
 
 
 # Đánh dấu tài nguyên của riêng lần chạy này; DB dùng một lần vẫn có thể chứa dữ liệu nhóm khác.
-_RUN_MARK = os.environ.get("TV2_RUN_MARK")
+def _run_mark() -> str | None:
+    """Đọc tại thời điểm dùng (không cache lúc import) để test có thể đặt/biến đổi marker."""
+    return os.environ.get("TV2_RUN_MARK")
 
 
 def _admin_connect(settings: dict[str, Any], admin: dict[str, Any]) -> Any:
@@ -362,6 +364,8 @@ def verify_disposable_ownership(settings: dict[str, Any], admin: dict[str, Any])
     """CR-30: xác minh target THẬT (không chỉ biến môi trường) trước mọi thao tác ghi.
 
     - Cổng không được trùng MySQL chia sẻ mặc định 3306.
+    - Instance phải mang ownership marker gắn với instance và lần chạy test này
+      (port + tài khoản dự án tồn tại KHÔNG đủ để chứng minh quyền sở hữu).
     - Tài khoản ứng dụng phải tồn tại và là tài khoản của dự án trên chính server đó.
     - Tài khoản quản trị không được trùng tài khoản ứng dụng.
     """
@@ -371,6 +375,9 @@ def verify_disposable_ownership(settings: dict[str, Any], admin: dict[str, Any])
         pytest.fail("CR-30: từ chối cổng MySQL chia sẻ mặc định 3306 cho test ghi dữ liệu")
     if admin["user"] == settings["user"]:
         pytest.fail("CR-30: tài khoản quản trị trùng tài khoản ứng dụng")
+    marker = _run_mark() or os.environ.get("TV2_DISPOSABLE_MARKER")
+    if not marker:
+        pytest.fail("CR-30: thiếu ownership marker (TV2_RUN_MARK/TV2_DISPOSABLE_MARKER) cho instance dùng một lần")
     conn = _admin_connect(settings, admin)
     try:
         with conn.cursor() as cur:
@@ -378,6 +385,17 @@ def verify_disposable_ownership(settings: dict[str, Any], admin: dict[str, Any])
             cur.execute("SELECT @@port AS port, VERSION() AS version")
             info = cur.fetchone()
             assert info["version"], "không đọc được phiên bản server"
+            # Marker do lần chạy này cài đặt trên instance; thiếu bảng hoặc khác marker => không sở hữu.
+            try:
+                cur.execute("SELECT marker FROM mysql.tv2_disposable_ownership")
+                markers = {row["marker"] for row in cur.fetchall()}
+            except pymysql.MySQLError:
+                markers = set()
+            if markers != {marker}:
+                pytest.fail(
+                    "CR-30: instance không mang ownership marker của lần chạy này; "
+                    "từ chối reset trên môi trường không xác minh được là dùng một lần"
+                )
             cur.execute(
                 "SELECT SCHEMA_NAME FROM INFORMATION_SCHEMA.SCHEMATA WHERE SCHEMA_NAME = %s",
                 (settings["database"],),
@@ -416,8 +434,9 @@ def disposable_live():
             with conn.cursor() as cur:
                 cur.execute(f"DELETE FROM {db}.sessions")
                 cur.execute(f"UPDATE {db}.users SET failed_logins = 0, locked_until = NULL")
-                if _RUN_MARK:
-                    cur.execute(f"DELETE FROM {db}.audit_log WHERE user_agent = %s", (_RUN_MARK,))
+                run_mark = _run_mark()
+                if run_mark:
+                    cur.execute(f"DELETE FROM {db}.audit_log WHERE user_agent = %s", (run_mark,))
         finally:
             conn.close()
 

@@ -1,7 +1,8 @@
 # Checklist công việc TV2 · Nhánh `tv2`
 
 Phạm vi theo `Ke_Hoach_Phan_Cong_Lan_Viet_Garden_5_Thanh_Vien.docx`:
-- Chuyển toàn bộ luồng đăng ký, đăng nhập, đổi mật khẩu sang Python Flask (mở rộng `flask_app/security/auth.py`).
+- Chuyển toàn bộ luồng đăng ký, đăng nhập sang Python Flask (mở rộng `flask_app/security/auth.py`).
+- Đổi mật khẩu (`/doi-mat-khau`): **hoãn** — legacy feature chưa có route trong `flask_app/security/auth.py` (chỉ có `/dang-nhap`, `/dang-ky`, `/dang-xuat`), không thuộc phạm vi nghiệm thu WB-02/WA-02/WA-04/DB-01/DB-07.
 - Phối hợp TV3 (bảo vệ tài khoản/đơn hàng) và TV5 (CSRF cho giỏ hàng/đặt hàng).
 
 Tích hợp: nhánh `tv2` đã merge TV3 (`f3852225`) và áp `final.patch`; offline **218 passed / 19 deselected**, live MySQL **8.4.13** **19 passed**. Chi tiết: `docs/tv2/HANDOVER.md`.

@@ -31,6 +31,9 @@ def test_cr28_bootstrap_script_order_and_safety():
     assert positions == sorted(positions)
     # Không mật khẩu qua argv, không in credential.
     assert "-p$(cat" not in script
+    assert "MYSQL_ROOT_PASSWORD=" not in script
+    assert "MYSQL_ROOT_PASSWORD_FILE=/run/secrets/mysql-root.pw" in script
+    assert "$RUN_DIR/root.pw:/run/secrets/mysql-root.pw:ro" in script
     assert "--defaults-extra-file" in script
     assert "127.0.0.1:$PORT:3306" in script
 

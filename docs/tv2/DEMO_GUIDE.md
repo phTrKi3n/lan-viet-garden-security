@@ -8,7 +8,7 @@ Tài khoản demo seed (`db/init/02_seed.sql`):
 
 ## 1. WB-02 — Phiên
 1. Đăng nhập tại `/dang-nhap`.
-2. Mở DevTools → Cookies: `HttpOnly` = true, `SameSite` = Lax. (Cổng HTTPS sẽ có `Secure`.)
+2. Mở DevTools → Cookies: `HttpOnly` = true, `SameSite` = Strict. (Cổng HTTPS sẽ có `Secure`.)
 3. Đăng xuất tại form `/dang-xuat`.
 4. Thử truy cập `/tai-khoan` sau đăng xuất → chuyển hướng đăng nhập.
 
