@@ -13,6 +13,7 @@ from pymysql.err import IntegrityError as PyMySQLIntegrityError
 from werkzeug.security import generate_password_hash
 
 from flask_app import create_app
+from flask_app.security.db_tls import tls_connect_kwargs
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -276,6 +277,7 @@ def mysql_is_reachable() -> bool:
             autocommit=True,
             local_infile=False,
             connect_timeout=2,
+            **tls_connect_kwargs(),  # DB-10 (TV1): MySQL demo bắt buộc TLS
         )
         try:
             with conn.cursor() as cur:
@@ -357,6 +359,7 @@ def _admin_connect(settings: dict[str, Any], admin: dict[str, Any]) -> Any:
     return pymysql.connect(
         host=settings["host"], port=settings["port"], user=admin["user"], password=admin["password"],
         autocommit=True, local_infile=False, cursorclass=pymysql.cursors.DictCursor,
+        **tls_connect_kwargs(),  # DB-10 (TV1)
     )
 
 

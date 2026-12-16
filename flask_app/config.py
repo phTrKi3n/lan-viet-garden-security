@@ -18,7 +18,13 @@ class Config:
     # Giá trị dự phòng chỉ ổn định trong một tiến trình; create_app() fail-fast nếu chạy
     # ngoài TESTING mà FLASK_SECRET_KEY chưa được cấu hình (xem README/.env.flask.example).
     SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
-    MAX_CONTENT_LENGTH: int = 64 * 1024  # 64 KB (WB-01 sẽ tinh chỉnh theo luồng demo)
+    # WB-01 (TV1): body lớn nhất của luồng demo là form đặt hàng (địa chỉ 200 + ghi chú 300 ký tự tiếng Việt
+    # sau URL-encode ~5 KB). 16 KB đủ dư cho mọi form; lớn hơn -> 413 trước khi route xử lý.
+    MAX_CONTENT_LENGTH: int = 16 * 1024
+    MAX_FORM_MEMORY_SIZE: int = 16 * 1024  # giới hạn từng trường form không phải file
+    # Số phần tối đa của form multipart/form-data (Werkzeug chỉ áp cho multipart); form urlencoded đã bị
+    # chặn bởi MAX_CONTENT_LENGTH và whitelisted_form (trường lạ -> 400).
+    MAX_FORM_PARTS: int = 32
 
     # Cookie ký chứa SID đục, seed CSRF và mã + số lượng trong giỏ. Không đặt Domain.
     SESSION_COOKIE_HTTPONLY: bool = True
@@ -47,6 +53,9 @@ class Config:
     MYSQL_USER: str = os.environ.get("MYSQL_APP_USER", "lanviet_app")
     MYSQL_PASSWORD: str = os.environ.get("MYSQL_APP_PASSWORD", "")
     TV2_MYSQL_SECRET_FILE: str = os.environ.get("TV2_MYSQL_SECRET_FILE", "")
+    # DB-10 (TV1): CA để xác minh chứng chỉ máy chủ MySQL; MYSQL_REQUIRE_TLS=1 -> thiếu CA thì từ chối kết nối.
+    MYSQL_SSL_CA: str = os.environ.get("MYSQL_SSL_CA", "")
+    MYSQL_REQUIRE_TLS: bool = os.environ.get("MYSQL_REQUIRE_TLS", "0") == "1"
     MYSQL_CONNECT_TIMEOUT: int = int(os.environ.get("MYSQL_CONNECT_TIMEOUT", "5"))
     MYSQL_READ_TIMEOUT: int = int(os.environ.get("MYSQL_READ_TIMEOUT", "10"))
     MYSQL_WRITE_TIMEOUT: int = int(os.environ.get("MYSQL_WRITE_TIMEOUT", "10"))
@@ -64,6 +73,8 @@ class Config:
             "MYSQL_USER": os.environ.get("MYSQL_APP_USER", "lanviet_app"),
             "MYSQL_PASSWORD": os.environ.get("MYSQL_APP_PASSWORD", ""),
             "TV2_MYSQL_SECRET_FILE": os.environ.get("TV2_MYSQL_SECRET_FILE", ""),
+            "MYSQL_SSL_CA": os.environ.get("MYSQL_SSL_CA", ""),
+            "MYSQL_REQUIRE_TLS": os.environ.get("MYSQL_REQUIRE_TLS", "0") == "1",
             "MYSQL_CONNECT_TIMEOUT": int(os.environ.get("MYSQL_CONNECT_TIMEOUT", "5")),
             "MYSQL_READ_TIMEOUT": int(os.environ.get("MYSQL_READ_TIMEOUT", "10")),
             "MYSQL_WRITE_TIMEOUT": int(os.environ.get("MYSQL_WRITE_TIMEOUT", "10")),

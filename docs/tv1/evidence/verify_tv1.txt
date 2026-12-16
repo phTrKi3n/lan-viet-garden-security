@@ -1,0 +1,101 @@
+TV1 · kiểm chứng live lúc 2026-12-16T15:29:25
+MySQL 127.0.0.1:3306/lan_viet_garden · container lanviet-mysql-84 · CA certs/mysql/ca.pem
+VERSION() = 8.4.13
+
+== WB-01 · Gia cố máy chủ web ==
+[ĐẠT] WB-01.1 · Bật debug -> ứng dụng từ chối khởi động
+        FLASK_DEBUG=1 python run.py -> thoát mã 1
+        flask_app.security.web_hardening.InsecureServerConfigError: WB-01: từ chối khởi động vì chế độ debug đang bật (DEBUG/FLASK_DEBUG). Đặt FLASK_DEBUG=0 và không dùng `flask run --debug`.
+[ĐẠT] WB-01.2 · Flask chạy thật: giới hạn kích thước request, ẩn phiên bản, luồng demo vẫn chạy
+        GET /san-pham -> 200 (đọc MySQL qua TLS), header Server: LanViet
+        POST /dang-nhap 20164 byte (> 16 KB) -> 413, Server: LanViet, không có traceback: True
+        POST /dang-nhap multipart 40 phần (2772 byte, < 16 KB) -> 413 (MAX_FORM_PARTS=32)
+        POST /dang-nhap hợp lệ 205 byte -> 302 /tai-khoan (luồng bình thường không bị chặn)
+        GET /tai-khoan -> 200 (phiên ghi/đọc MySQL qua TLS)
+
+== DB-05 · Quản lý cấu hình MySQL ==
+[ĐẠT] DB-05.1 · Giá trị hiệu lực lấy từ file cấu hình tập trung
+        skip_name_resolve = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        max_connections = 60  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        max_connect_errors = 10  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        max_allowed_packet = 16777216  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        wait_timeout = 600  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        require_secure_transport = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        tls_version = TLSv1.2,TLSv1.3  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        ssl_ca = /etc/mysql/tls/ca.pem  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        ssl_cert = /etc/mysql/tls/server-cert.pem  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        ssl_key = /etc/mysql/tls/server-key.pem  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        default_table_encryption = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        table_encryption_privilege_check = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        innodb_redo_log_encrypt = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        innodb_undo_log_encrypt = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        binlog_encryption = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        local_infile = OFF  (COMMAND_LINE)
+[ĐẠT] DB-05.2 · Tắt X Protocol, cổng 33060 đóng
+        mysqlx plugin = DISABLED; không có socket LISTEN :33060 trong container; host:33060 đóng
+[ĐẠT] DB-05.3 · Chỉ publish cổng MySQL trên loopback
+        3306/tcp -> 127.0.0.1:3306
+[ĐẠT] DB-05.4 · File cấu hình/khóa TLS đúng quyền, không bị mysqld bỏ qua
+        444 root:root /etc/mysql/conf.d/lanviet-mysqld.cnf
+        400 mysql:mysql /etc/mysql/tls/server-key.pem
+        444 root:root /etc/mysql/tls/server-cert.pem
+        log mysqld: không có cảnh báo 'World-writable config file ... is ignored'
+[ĐẠT] DB-05.5 · Ứng dụng kết nối hợp lệ (lanviet_app qua TLS)
+        CURRENT_USER=lanviet_app@%, SELECT products -> 8 dòng
+-- docker restart lanviet-mysql-84 --
+[ĐẠT] DB-05.6 · Sau khởi động lại container: sẵn sàng
+        health=healthy
+[ĐẠT] DB-05.1R · Giá trị hiệu lực lấy từ file cấu hình tập trung
+        skip_name_resolve = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        max_connections = 60  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        max_connect_errors = 10  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        max_allowed_packet = 16777216  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        wait_timeout = 600  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        require_secure_transport = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        tls_version = TLSv1.2,TLSv1.3  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        ssl_ca = /etc/mysql/tls/ca.pem  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        ssl_cert = /etc/mysql/tls/server-cert.pem  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        ssl_key = /etc/mysql/tls/server-key.pem  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        default_table_encryption = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        table_encryption_privilege_check = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        innodb_redo_log_encrypt = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        innodb_undo_log_encrypt = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        binlog_encryption = ON  (/etc/mysql/conf.d/lanviet-mysqld.cnf)
+        local_infile = OFF  (COMMAND_LINE)
+[ĐẠT] DB-05.2R · Tắt X Protocol, cổng 33060 đóng
+        mysqlx plugin = DISABLED; không có socket LISTEN :33060 trong container; host:33060 đóng
+[ĐẠT] DB-05.3R · Chỉ publish cổng MySQL trên loopback
+        3306/tcp -> 127.0.0.1:3306
+[ĐẠT] DB-05.4R · File cấu hình/khóa TLS đúng quyền, không bị mysqld bỏ qua
+        444 root:root /etc/mysql/conf.d/lanviet-mysqld.cnf
+        400 mysql:mysql /etc/mysql/tls/server-key.pem
+        444 root:root /etc/mysql/tls/server-cert.pem
+        log mysqld: không có cảnh báo 'World-writable config file ... is ignored'
+[ĐẠT] DB-05.5R · Ứng dụng kết nối hợp lệ (lanviet_app qua TLS)
+        CURRENT_USER=lanviet_app@%, SELECT products -> 8 dòng
+
+== DB-10 · Dữ liệu không mã hóa ==
+[ĐẠT] DB-10.1 · Phiên ứng dụng dùng TLS có xác minh máy chủ
+        Ssl_version=TLSv1.3, Ssl_cipher=TLS_AES_256_GCM_SHA384 (xác minh CA + tên máy chủ)
+[ĐẠT] DB-10.2 · Kết nối không TLS bị máy chủ từ chối
+        admin tắt TLS (ssl_disabled=True) -> từ chối 3159: Connections using insecure transport are prohibited while --require_secure_transport=ON.
+        app tắt TLS (ssl_disabled=True) -> từ chối 1045: Access denied for user 'lanviet_app'@'172.25.0.1' (using password: YES)
+[ĐẠT] DB-10.3 · CA lạ -> client từ chối máy chủ (chống MITM)
+        CA không thuộc dự án -> client từ chối: certificate verify failed
+[ĐẠT] DB-10.4 · Tài khoản dự án REQUIRE SSL
+        lanviet_app: REQUIRE SSL, lanviet_migrator: REQUIRE SSL, lanviet_readonly: REQUIRE SSL
+[ĐẠT] DB-10.5 · InnoDB TDE: keyring Active, bảng + tablespace mysql + redo/undo/binlog mã hóa
+        keyring component_keyring_file Active, file /var/lib/mysql-keyring/component_keyring_file
+        ENCRYPTION='Y': lan_viet_garden/audit_log, lan_viet_garden/contact_messages, lan_viet_garden/orders, lan_viet_garden/order_items, lan_viet_garden/products, lan_viet_garden/sessions, lan_viet_garden/users, mysql
+        redo/undo/binlog encryption = ON
+[ĐẠT] DB-10.6 · Đối chứng file .ibd thô: dữ liệu mã hóa không đọc được
+        grep chuỗi đánh dấu trong plain_t.ibd (ENCRYPTION='N', đối chứng) = 1 lần
+        grep cùng chuỗi trong enc_t.ibd (ENCRYPTION='Y') = 0 lần
+        grep '@demo.local' trong lan_viet_garden/users.ibd = 0 lần (email người dùng không đọc được từ file)
+[THÔNG TIN] DB-10.7 · Trạng thái mã hóa ổ đĩa máy host
+        C: BitLockerProtection=0 (không hỗ trợ/không bật BitLocker)
+        E: BitLockerProtection=0 (không hỗ trợ/không bật BitLocker)
+        Docker Desktop lưu volume MySQL trong ổ ảo WSL2 trên ổ C:; nếu ổ host chưa mã hóa thì InnoDB TDE ở trên là lớp mã hóa dữ liệu lưu trữ thực tế của bản demo.
+
+Tổng: 19/19 ĐẠT
+TV1_ALL_CHECKS_PASSED

@@ -11,6 +11,10 @@ dist/
 *.secret
 *.secret.env
 mysql.env
+# DB-10 (TV1): CA, chứng chỉ và khóa riêng TLS do scripts/tv1/gen_mysql_tls.py sinh
+certs/
+*.pem
+*.key
 
 # Python & kiểm thử
 .venv/

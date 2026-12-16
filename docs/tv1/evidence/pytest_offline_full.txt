@@ -1,0 +1,14 @@
+TV1 · toàn bộ bộ test offline của repo trên nhánh tv1 (Windows 11, Python 3.11, PYTHONUTF8=1)
+Lệnh: .venv/Scripts/python.exe -m pytest -p no:cacheprovider -q   (không đặt biến TV2_*/MYSQL_*; mysql_live bị bỏ chọn mặc định)
+
+=========================== short test summary info ===========================
+FAILED tests/test_cr26_provisioning.py::test_cr26_secret_file_symlink_refused
+FAILED tests/test_cr26_provisioning.py::test_cr26_secret_file_atomic_and_private
+FAILED tests/test_cr26_provisioning.py::test_cr26_sanitized_error_has_no_password
+FAILED tests/test_cr27_connector_enforcement.py::test_cr27_secret_file_supported_and_env_wins
+FAILED tests/test_db01_db07_security.py::test_db01_09_secret_file_permissions_enforced
+5 failed, 236 passed, 23 deselected in 295.65s (0:04:55)
+
+Ghi chú: 5 test lỗi đều là test của TV2 kiểm quyền POSIX 0600/symlink của secret file,
+lỗi giống hệt khi chạy trên nhánh main ở cùng máy Windows (NTFS không có mode POSIX),
+không liên quan thay đổi của TV1. Trên Linux/WSL các test này chạy bình thường.

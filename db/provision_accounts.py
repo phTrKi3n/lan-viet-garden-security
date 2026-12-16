@@ -35,6 +35,9 @@ from flask_app.security.db_config import (  # noqa: E402
 _SPECIALS = "-_.~"
 _ALPHABET = string.ascii_letters + string.digits + _SPECIALS
 
+# DB-10 (TV1): mọi kết nối quản trị đi qua TLS có xác minh CA + tên máy chủ.
+from flask_app.security.db_tls import tls_connect_kwargs  # noqa: E402  (DB-10/TV1)
+
 
 class ProvisioningError(RuntimeError):
     """Lỗi provisioning đã khử bí mật (không chứa mật khẩu)."""
@@ -135,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
         local_infile=False,
+        **tls_connect_kwargs(),  # DB-10 (TV1): máy chủ bắt buộc TLS
     )
     try:
         with conn.cursor() as cur:

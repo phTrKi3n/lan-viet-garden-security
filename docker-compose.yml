@@ -24,6 +24,9 @@ services:
       # Credential quản trị bootstrap do người chạy sinh (không có mặc định trong repo).
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Bắt buộc MYSQL_ROOT_PASSWORD - không có mặc định}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-lan_viet_garden}
+    # TV1 · DB-05/DB-10: cài cấu hình tập trung db/conf/lanviet-mysqld.cnf, chứng chỉ TLS và keyring
+    # với quyền đúng (0444/0400) rồi mới chạy entrypoint gốc của image (xem db/conf/install-config.sh).
+    entrypoint: ["sh", "/lanviet/conf/install-config.sh"]
     ports:
       # Chỉ loopback: không lộ CSDL ra mạng ngoài.
       - "127.0.0.1:3306:3306"
@@ -31,6 +34,11 @@ services:
       # Thứ tự: init script của image chạy 01_schema -> 02_seed (không tự động cấp tài khoản).
       - ./db/init:/docker-entrypoint-initdb.d:ro
       - lanviet_mysql_data:/var/lib/mysql
+      # TV1 · DB-05: nguồn cấu hình tập trung (chỉ đọc); DB-10: chứng chỉ TLS do gen_mysql_tls.py sinh.
+      - ./db/conf:/lanviet/conf:ro
+      - ./certs/mysql:/lanviet/tls:ro
+      # TV1 · DB-10: khóa TDE nằm ở volume riêng, tách khỏi volume dữ liệu.
+      - lanviet_mysql_keyring:/var/lib/mysql-keyring
     healthcheck:
       # Mật khẩu chỉ nằm trong environment của container, không hiện trên command line host.
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root --password=\"$$MYSQL_ROOT_PASSWORD\" --silent"]
@@ -40,3 +48,4 @@ services:
 
 volumes:
   lanviet_mysql_data:
+  lanviet_mysql_keyring:
