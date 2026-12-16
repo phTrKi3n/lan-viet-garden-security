@@ -1,85 +1,64 @@
-# Lan Việt Garden – Website bán hoa lan
+# Lan Việt Garden – Website bán hoa lan (Python Flask + MySQL 8.4)
 
-Đồ án môn **An toàn ứng dụng web và CSDL**. Website bán hoa lan xây dựng bằng **ReactJS + Vite**, điều hướng bằng **react-router**, có API **Express + SQLite** để áp dụng các quy tắc bảo mật trong `quy-tac-trien-khai-web-an-toan.md`.
+Đồ án môn **An toàn ứng dụng Web và Cơ sở dữ liệu** (Nhóm 5 thành viên · Nhánh `main` tích hợp đầy đủ `TV1`–`TV5`).
 
-## Chạy project
+## 1. Công nghệ triển khai & Nguồn gốc
+- **Ngôn ngữ & Framework Web**: **Python 3 (Flask + Jinja2 HTML templates)** — đúng yêu cầu ngôn ngữ demo của môn học (`{C, C++, Java, C#, PHP, Python}`).
+- **Hệ quản trị CSDL**: **MySQL 8.4.13.1** (pin image + digest SHA-256, kết nối qua `PyMySQL` với TLS bắt buộc, `--local-infile=0`, không dùng SQLite).
+- **Repo gốc tham chiếu**: [`https://github.com/panno1vn/web_lan_viet`](https://github.com/panno1vn/web_lan_viet) (bản gốc React/Vite + Express + SQLite được lưu tại tag `v0-web-lan-viet-original` để đối chiếu nghiệp vụ và giao diện; nhánh `main` tích hợp thuần Python Flask + MySQL 8.4).
 
-Yêu cầu: Node.js ≥ 22.13 (dùng module `node:sqlite` có sẵn).
+## 2. Tổng hợp các phần việc đã tích hợp trên `main`
+| Thành viên | Nhánh nguồn | Phạm vi bảo mật tích hợp |
+| --- | --- | --- |
+| `TV1` | `tv1` | `WB-01`, `DB-05`, `DB-10` (chống leak/DoS form, cấu hình MySQL, TLS `VERIFY_IDENTITY`, mã hóa keyring) |
+| `TV2` | `tv2` | `WB-02`, `WA-02`, `WA-04`, `DB-01`, `DB-07` (xác thực/phiên, CSRF, brute-force throttle, cấp phát & luân chuyển tài khoản MySQL) |
+| `TV3` | `tv3` | `WB-04`, `WA-01`, `WA-03`, `DB-02`, `DB-03` (IDOR đơn hàng, XSS/CSP/autoescape, SQLi tham số hóa, phân quyền MySQL 3 cấp) |
+| `TV4` | `tv4` | `WB-05`, `DB-04`, `DB-09` (tệp triển khai ngoài webroot, `--local-infile=0`, pin bản vá MySQL `8.4.13.1`, backup Fernet) |
+| `TV5` | `tv5` | `WB-03`, `DB-06`, `DB-08` (giỏ hàng & đặt hàng an toàn, giao dịch `create_order_atomic`, container không đặc quyền & `audit_log` append-only) |
 
-```bash
-npm install
-npm run dev          # web: http://localhost:3000  ·  API: http://localhost:3001 (Vite proxy /api)
+Xem thêm hướng dẫn nhóm và nhật ký bootstrap trong [`README-NHOM.md`](README-NHOM.md) và [`docs/BLUETEAM_SECURITY_AUDIT.md`](docs/BLUETEAM_SECURITY_AUDIT.md).
+
+## 3. Cấu trúc thư mục trên nhánh `main`
+```text
+run.py                        # Điểm khởi chạy Flask (debug=False)
+requirements.txt              # Thư viện Python (Flask, Flask-WTF, PyMySQL, cryptography, pytest...)
+docker-compose.yml            # Container MySQL 8.4.13.1 (--local-infile=0, gắn cổng 127.0.0.1:3306, TLS + keyring)
+.env.flask.example            # Mẫu biến môi trường (KHÔNG commit .env thật)
+db/
+  init/01_schema.sql          # Schema InnoDB utf8mb4 + trigger append-only audit_log & order_items
+  init/02_seed.sql            # 8 sản phẩm hoa lan, 2 tài khoản demo, 3 đơn hàng mẫu
+  init/03_privileges.sql      # Gỡ GRANT/CREATE USER tĩnh; cấp quyền động qua provision_accounts.py
+  provision_accounts.py       # Cấp tài khoản lanviet_migrator / lanviet_app / lanviet_readonly bằng secrets (0600)
+  verify_privileges.py        # Kiểm chứng SHOW GRANTS & ALLOWED/DENIED trên MySQL 8.4
+  bootstrap_mysql84.sh        # Bootstrap tái lập MySQL 8.4 cô lập + Flask
+flask_app/
+  __init__.py, config.py      # App factory, autoescape=True, security headers (CSP, CORP, nosniff, DENY, conditional HSTS)
+  db.py                       # Lớp DAL dùng chung 100% truy vấn tham số hóa %s + escape_like() + TLS
+  repositories/               # catalog_repo.py, order_repo.py (create_order_atomic)
+  routes/                     # catalog.py, orders.py, cart.py (idempotency + rate-limit)
+  security/                   # auth.py, csrf.py, db_config.py, db_tls.py, deploy_files.py, session.py, throttle.py, validate.py, web_hardening.py
+  templates/, static/         # HTML Jinja2 (0 |safe) + CSS giao diện Lan Việt Garden
+scripts/                      # Script kiểm chứng & vận hành cho TV1, TV4, TV5
+tests/                        # Bộ kiểm thử tự động offline & live MySQL 8.4
+docs/                         # Báo cáo TV1..TV5 & kiểm toán phòng thủ Blue Team
 ```
 
-Chạy bản production (một máy chủ duy nhất ở cổng 3000):
+## 4. Hướng dẫn khởi chạy & kiểm thử
+1. Tạo môi trường ảo Python và cài thư viện:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+2. Cấu hình `.env` từ `.env.flask.example`, sinh TLS (`python scripts/tv1/gen_mysql_tls.py`) và khởi chạy MySQL 8.4 qua `docker compose up -d` (hoặc chạy `./db/bootstrap_mysql84.sh` trên Linux/WSL).
+3. Chạy kiểm thử offline:
+   ```powershell
+   .\.venv\Scripts\python.exe -m pytest -v -m "not mysql_live"
+   ```
+4. Chạy ứng dụng Flask:
+   ```powershell
+   .\.venv\Scripts\python.exe run.py
+   ```
 
-```bash
-npm run build
-npm start            # http://localhost:3000
-```
-
-Có thể tạo file `.env` từ `.env.example` để đổi cấu hình. **Không commit file `.env`.**
-
-## Các trang (react-router)
-
-| URL | Trang |
-| --- | --- |
-| `/` | Trang chủ |
-| `/about-us` | Giới thiệu |
-| `/san-pham`, `/san-pham?q=...` | Danh sách / tìm kiếm sản phẩm |
-| `/san-pham/:slug` | Chi tiết sản phẩm |
-| `/gio-hang` | Giỏ hàng & đặt hàng |
-| `/lien-he` | Liên hệ |
-| `/dang-nhap`, `/dang-ky` | Đăng nhập / đăng ký |
-| `/tai-khoan`, `/tai-khoan/don-hang/:id` | Tài khoản, đơn hàng (cần đăng nhập) |
-| `*` | Trang 404 |
-
-Chuyển trang bằng cách bấm menu (`<NavLink>`) hoặc gõ thẳng URL. Ở production, máy chủ trả `index.html` cho mọi đường dẫn không thuộc `/api`, nên mở trực tiếp `http://localhost:3000/about-us` vẫn hiện đúng trang.
-
-## Cấu trúc thư mục
-
-```
-index.html               # HTML gốc
-src/
-  main.jsx, App.jsx      # khai báo BrowserRouter + các Route
-  pages/                 # Home, AboutUs, Products, ProductDetail, Cart, Contact, Login, Register, Account, OrderDetail, NotFound
-  components/            # Header, Footer, Layout, ProductCard, OrchidArt (SVG), FormField, ProtectedRoute
-  context/               # AuthContext, CartContext
-  api/client.js          # gọi API kèm CSRF token
-  styles/                # global.css, home.css (định dạng trang chủ), pages.css
-server/
-  index.js               # Express: header bảo mật, giới hạn request, xử lý lỗi, phục vụ dist/
-  config.js, db.js       # cấu hình qua biến môi trường; SQLite + prepared statements
-  security/              # session.js (phiên + CSRF), validate.js (kiểm tra đầu vào), audit.js (ghi log)
-  routes/                # auth.js, shop.js
-```
-
-## Các quy tắc bảo mật đã áp dụng
-
-Số mục (§) theo file `quy-tac-trien-khai-web-an-toan.md`.
-
-| Quy tắc | Cách làm trong project |
-| --- | --- |
-| §0, §1.2 Kiểm tra đầu vào ở máy chủ | `server/security/validate.js`: kiểm tra độ dài, định dạng theo whitelist, chuẩn hóa Unicode NFC trước khi kiểm tra, chặn ký tự điều khiển, từ chối trường lạ (`onlyKeys`). Phía client cũng kiểm tra, nhưng chỉ để hiện lỗi sớm cho người dùng. |
-| §2.1 XSS | React tự escape mọi dữ liệu hiển thị; không dùng `dangerouslySetInnerHTML`. CSP chặt: `script-src 'self'`, `object-src 'none'`. Cookie phiên `HttpOnly`. Màu SVG được kiểm tra bằng regex trước khi render. |
-| §2.2 CSRF | Token đồng bộ lưu trong phiên, gửi qua header `X-CSRF-Token`, so sánh bằng `timingSafeEqual`. Kiểm tra header `Origin`. Cookie `SameSite=Strict`. Không thay đổi dữ liệu qua GET. |
-| §2.3 SQL Injection | 100% truy vấn dùng prepared statement với tham số `?`. Từ khóa tìm kiếm được escape `% _` trong mệnh đề LIKE. |
-| §2.4 Xác thực | Mật khẩu băm bằng **bcrypt** (cost 12, có salt). Mật khẩu ≥ 10 ký tự, đủ 4 loại ký tự, không chứa tên đăng nhập. Sai 5 lần thì khóa tài khoản 15 phút, kèm giới hạn theo IP. CAPTCHA do máy chủ sinh, chỉ dùng một lần, khi đăng ký. Thông báo lỗi đăng nhập chung chung, và so sánh với hash giả khi email không tồn tại (chống dò tài khoản qua thời gian phản hồi). Không có tài khoản mặc định, không hardcode thông tin đăng nhập. |
-| §2.5 Lỗi logic | Giá và tổng tiền luôn tính lại ở máy chủ, client chỉ gửi `productId` + `quantity`. Trừ tồn kho trong transaction với điều kiện `stock >= ?`. Trigger CSDL cấm sửa chi tiết đơn hàng đã đặt. Quyền được đọc lại từ CSDL ở mỗi request. |
-| §2.6 Trình duyệt | HSTS, `X-Frame-Options: DENY` + `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`. Không bật CORS (chỉ cùng origin). Chống open redirect sau đăng nhập (`safeRedirect`). |
-| §2.7 Case-study | Đổi mật khẩu bắt buộc nhập đúng mật khẩu hiện tại (mật khẩu rỗng bị từ chối). Bảng `audit_log` chỉ cho thêm: trigger cấm UPDATE/DELETE. |
-| §3.1 Máy chủ web | Chỉ cho phép GET/HEAD/POST (các phương thức khác trả 405). Tắt `X-Powered-By`. Không liệt kê thư mục; chặn dotfiles. Giới hạn body 10 KB, chỉ nhận JSON. |
-| §3.3 Phiên | Token 256 bit từ CSPRNG; CSDL chỉ lưu SHA-256 của token. Cookie `HttpOnly` + `SameSite=Strict` + `Secure` + tiền tố `__Host-` ở production. Hết hạn sau 30 phút không hoạt động, tối đa 8 giờ. Đăng nhập cấp phiên mới và hủy phiên cũ (chống session fixation; mỗi người một phiên). Đăng xuất hủy phiên. Không đặt token lên URL. |
-| §3.4 Hệ thống file | File CSDL nằm ngoài thư mục web (`server/data/`, đã gitignore). `.gitignore` loại `.env`, `*.bak`, `*.old`… Build không xuất source map. Không có thông tin nhạy cảm trong comment. |
-| §4.4 Xử lý ngoại lệ | Bộ xử lý lỗi tập trung: client chỉ nhận thông báo chung, chi tiết chỉ ghi ở log máy chủ. Không ghi mật khẩu/token vào log. |
-| §5.4 DoS | Giới hạn tần suất: chung 300 request/15 phút, đăng nhập, đăng ký, liên hệ, đặt hàng. Tìm kiếm tối đa 60 ký tự, trả tối đa 50 dòng. Giỏ hàng tối đa 20 dòng × 20 sản phẩm. `busy_timeout` cho SQLite. |
-| §5.1 Toàn vẹn | Ràng buộc `CHECK`, `UNIQUE`, khóa ngoại; transaction cho đặt hàng. |
-| §5.6.4 Truy cập đối tượng | API đơn hàng luôn lọc `WHERE id = ? AND user_id = ?` (chống IDOR, OWASP A01). |
-| §5.7.4 Kiểm toán | Ghi log đăng ký, đăng nhập thành công/thất bại, khóa tài khoản, đổi mật khẩu, đặt hàng, lỗi CSRF, lỗi máy chủ (kèm IP, user-agent, thời gian). |
-| A06 Thành phần lỗi thời | Dùng phiên bản mới nhất của các thư viện; kiểm tra bằng `npm run audit`. |
-
-### Giới hạn và việc cần làm khi triển khai thật
-
-- HTTPS do reverse proxy đảm nhận (nginx/Render…). Khi đó đặt `TRUST_PROXY=1`, `FORCE_HTTPS=1`, `ALLOWED_ORIGINS=https://ten-mien-cua-ban`.
-- SQLite chạy cùng máy với ứng dụng. Các quy tắc phân quyền tài khoản DBMS (§5.6.1–5.6.4), TDE, tường lửa CSDL và sao lưu (§5.7) sẽ áp dụng khi chuyển sang MySQL/SQL Server.
-- CAPTCHA phép tính là bản đơn giản để minh họa. Hệ thống thật nên dùng reCAPTCHA/Turnstile.
+## 5. Tài khoản mẫu phục vụ kiểm chứng (chỉ dùng cho môi trường demo cục bộ)
+- Tài khoản 1 (sở hữu đơn hàng `#1`, `#2`): `an.nguyen@demo.local` / `LanViet@An2026!`
+- Tài khoản 2 (sở hữu đơn hàng `#3`): `binh.tran@demo.local` / `LanViet@Binh2026!`

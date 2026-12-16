@@ -1,11 +1,6 @@
-# Phụ thuộc & bản build
-node_modules/
-dist/
-
 # Bí mật & cấu hình môi trường - KHÔNG đưa lên GitHub
 .env
 .env.*
-!.env.example
 !.env.flask.example
 # DB-01: file secret cục bộ sinh bởi db/provision_accounts.py
 *.secret
@@ -23,7 +18,6 @@ __pycache__/
 .pytest_cache/
 
 # Cơ sở dữ liệu, log & bản sao lưu (WB-05: luôn nằm ngoài webroot và ngoài git)
-server/data/
 mysql_data/
 logs/
 backups/
