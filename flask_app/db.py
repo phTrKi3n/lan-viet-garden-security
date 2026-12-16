@@ -22,11 +22,13 @@ def _default_connector(app_config: dict[str, Any]):
         assert_not_admin_account,
         mysql_credentials,
     )
+    from flask_app.security.db_tls import tls_kwargs_from_app_config
 
     try:
         user, password = mysql_credentials("app", source=_connector_source(app_config))
         assert_not_admin_account(user)
         assert_distinct_credentials(source=_connector_source(app_config))
+        tls = tls_kwargs_from_app_config(app_config)  # DB-10 (TV1): TLS + xác minh máy chủ
     except DatabaseConfigError as exc:
         # Khử bí mật: thông điệp của DatabaseConfigError không chứa giá trị credential.
         raise RuntimeError(f"Cấu hình MySQL không hợp lệ cho ứng dụng: {exc}") from None
@@ -43,6 +45,7 @@ def _default_connector(app_config: dict[str, Any]):
         connect_timeout=app_config.get("MYSQL_CONNECT_TIMEOUT", 5),
         read_timeout=app_config.get("MYSQL_READ_TIMEOUT", 10),
         write_timeout=app_config.get("MYSQL_WRITE_TIMEOUT", 10),
+        **tls,
     )
 
 

@@ -25,6 +25,7 @@ import pymysql
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from flask_app.security.db_config import ACCOUNT_ENV, DatabaseConfigError, validate_password  # noqa: E402
+from flask_app.security.db_tls import tls_connect_kwargs  # noqa: E402  (DB-10/TV1)
 
 # Chỉ ký tự an toàn khi nạp file secret bằng shell/SQL (không có &, !, $, `, ", ', khoảng trắng).
 _SPECIALS = "-_.~"
@@ -130,6 +131,7 @@ def main(argv: list[str] | None = None) -> int:
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
         local_infile=False,
+        **tls_connect_kwargs(),  # DB-10 (TV1): máy chủ bắt buộc TLS
     )
     try:
         with conn.cursor() as cur:

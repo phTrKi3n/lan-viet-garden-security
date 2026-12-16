@@ -20,6 +20,7 @@ from flask_app.security.db_config import (  # noqa: E402
     assert_distinct_credentials,
     mysql_credentials,
 )
+from flask_app.security.db_tls import tls_connect_kwargs  # noqa: E402  (DB-10/TV1)
 
 HOST = os.environ.get("MYSQL_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MYSQL_PORT", "3306"))
@@ -50,6 +51,7 @@ def connect(user: str, password: str) -> pymysql.Connection:
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
         local_infile=False,
+        **tls_connect_kwargs(),  # DB-10 (TV1): máy chủ bắt buộc TLS
     )
 
 

@@ -16,6 +16,7 @@ from flask_app.security.csrf import init_csrf
 from flask_app.security.session import init_session
 from flask_app.security.throttle import init_throttle
 from flask_app.security.validate import PATTERNS, ValidationError
+from flask_app.security.web_hardening import init_web_hardening
 
 ORDER_STATUS_LABELS = {
     "pending": "Chờ xác nhận",
@@ -63,6 +64,9 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
     app.jinja_options = {**app.jinja_options, "autoescape": True}
 
     app.teardown_appcontext(close_db)
+
+    # WB-01 (TV1): từ chối debug, giới hạn kích thước request (413), ẩn phiên bản trong header Server
+    init_web_hardening(app)
 
     app.jinja_env.filters["vnd"] = format_vnd
     app.jinja_env.filters["fmt_date"] = format_ms_date

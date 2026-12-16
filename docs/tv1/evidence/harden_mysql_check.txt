@@ -1,0 +1,8 @@
+[OK] keyring component Active
+[OK] lanviet_migrator: REQUIRE SSL
+[OK] lanviet_app: REQUIRE SSL
+[OK] lanviet_readonly: REQUIRE SSL
+[OK] schema lan_viet_garden: DEFAULT ENCRYPTION='Y'
+[OK] mọi bảng InnoDB của lan_viet_garden: ENCRYPTION='Y'
+[OK] tablespace hệ thống mysql: ENCRYPTION='Y'
+TV1_DB10_HARDENING_OK

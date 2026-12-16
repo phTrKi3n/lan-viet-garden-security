@@ -1,0 +1,49 @@
+# TV1 · DB-05 / DB-10 — Cấu hình MySQL 8.4 TẬP TRUNG cho môi trường demo Lan Việt Garden.
+#
+# File này được db/conf/install-config.sh cài vào /etc/mysql/conf.d/ với quyền 0444 (root) mỗi lần
+# container khởi động. KHÔNG bind-mount trực tiếp vào conf.d: Docker Desktop trên Windows hiển thị file
+# mount với quyền 0777 và mysqld sẽ BỎ QUA file cấu hình "world-writable" mà không báo lỗi khởi động.
+# Kiểm chứng giá trị hiệu lực + nguồn (VARIABLE_PATH): python scripts/tv1/verify_tv1.py
+
+[mysqld]
+# ---------------------------------------------------------------------------
+# DB-05 · Giới hạn kết nối mạng
+# ---------------------------------------------------------------------------
+# Trong container mysqld nghe mọi giao diện để Docker chuyển cổng; phía máy host docker-compose.yml chỉ
+# publish 127.0.0.1 -> không lộ CSDL ra mạng LAN.
+# Tắt X Protocol (cổng 33060) vì dự án chỉ dùng giao thức MySQL cổ điển.
+mysqlx = OFF
+# Không tra DNS ngược khi xác thực (tài khoản chỉ định danh theo IP/'%'), tránh phụ thuộc DNS.
+skip_name_resolve = ON
+# Trần kết nối toàn server (tài khoản ứng dụng còn bị giới hạn riêng bởi MAX_USER_CONNECTIONS của TV5).
+max_connections = 60
+# Chặn host gửi quá nhiều lần bắt tay lỗi liên tiếp (quét cổng/brute-force giao thức).
+max_connect_errors = 10
+# Kích thước gói tối đa vừa đủ cho dữ liệu demo (mặc định 64M).
+max_allowed_packet = 16M
+# Phiên rảnh bị đóng sau 10 phút (mặc định 8 giờ).
+wait_timeout = 600
+# Nhắc lại DB-04 (TV4) trong cấu hình tập trung: tắt LOAD DATA LOCAL INFILE.
+local_infile = OFF
+
+# ---------------------------------------------------------------------------
+# DB-10 · Dữ liệu trên đường truyền: bắt buộc TLS
+# ---------------------------------------------------------------------------
+# Từ chối mọi kết nối TCP không mã hóa (socket nội bộ trong container vẫn dùng được cho entrypoint).
+require_secure_transport = ON
+tls_version = TLSv1.2,TLSv1.3
+# Chứng chỉ do CA riêng của dự án ký (scripts/tv1/gen_mysql_tls.py) để client xác minh máy chủ.
+ssl_ca = /etc/mysql/tls/ca.pem
+ssl_cert = /etc/mysql/tls/server-cert.pem
+ssl_key = /etc/mysql/tls/server-key.pem
+
+# ---------------------------------------------------------------------------
+# DB-10 · Dữ liệu lưu trữ: mã hóa InnoDB (TDE) với component_keyring_file
+# ---------------------------------------------------------------------------
+# Khóa chính nằm trong volume riêng /var/lib/mysql-keyring (khác volume dữ liệu).
+# Schema/bảng mới mặc định được mã hóa; scripts/tv1/harden_mysql.py mã hóa lại bảng/tablespace cũ.
+default_table_encryption = ON
+table_encryption_privilege_check = ON
+innodb_redo_log_encrypt = ON
+innodb_undo_log_encrypt = ON
+binlog_encryption = ON
