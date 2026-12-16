@@ -25,11 +25,13 @@ import pymysql
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from flask_app.security.db_config import ACCOUNT_ENV, DatabaseConfigError, validate_password  # noqa: E402
-from flask_app.security.db_tls import tls_connect_kwargs  # noqa: E402  (DB-10/TV1)
 
 # Chỉ ký tự an toàn khi nạp file secret bằng shell/SQL (không có &, !, $, `, ", ', khoảng trắng).
 _SPECIALS = "-_.~"
 _ALPHABET = string.ascii_letters + string.digits + _SPECIALS
+
+# DB-10 (TV1): mọi kết nối quản trị đi qua TLS có xác minh CA + tên máy chủ.
+from flask_app.security.db_tls import tls_connect_kwargs  # noqa: E402  (DB-10/TV1)
 
 
 class ProvisioningError(RuntimeError):
