@@ -1,0 +1,35 @@
+Đối chiếu MySQL đang chạy với thông báo bản vá của Oracle (TV4 đọc trực tiếp trên trang Oracle ngày 15/12/2026)
+Bản đang chạy: gói mysql-community-server-minimal 8.4.13.1 (VERSION() = 8.4.13), image mysql:8.4.13.1@sha256:2eefa371…676ac
+
+Đợt công bố                                  MySQL Server 8.4 bị ảnh hưởng  Số CVE (Server 8.4)  CVSS cao nhất  Bản sửa   8.4.13.1?
+--------------------------------------------  -----------------------------  -------------------  -------------  --------  ---------
+CPU tháng 10/2026 (Rev 4, 25/11/2026)         8.4.0 - 8.4.12                 67 (15 khai thác     9.8            8.4.13    ĐÃ VÁ
+                                                                             từ xa không xác thực)
+CSPU tháng 11/2026                            8.4.0 - 8.4.13                 7  (2 khai thác      9.1            8.4.13.1  ĐÃ VÁ
+                                                                             từ xa không xác thực)
+CSPU tháng 12/2026 (pre-release)              không có sản phẩm MySQL        0                    -              -         Không áp dụng
+
+Chi tiết các CVE của CSPU 11/2026 ảnh hưởng MySQL Server 8.4.0-8.4.13:
+  CVE-2026-114952  Client programs            khai thác từ xa không xác thực: Có     CVSS 9.1
+  CVE-2026-92392   Server: Packaging (curl)   khai thác từ xa không xác thực: Có     CVSS 8.1
+  CVE-2026-114951  Server: Logging            Không                                  CVSS 7.2
+  CVE-2026-114950  Server: Optimizer          Không                                  CVSS 7.2
+  CVE-2026-114949  Server: Replication        Không                                  CVSS 7.2
+  CVE-2026-127428  Server: GIS                Không                                  CVSS 7.1
+  CVE-2026-114953  Server: Replication        Không                                  CVSS 6.5
+CVE CVSS 9.8 của CPU 10/2026 với MySQL Server 8.4: CVE-2026-9547 (Server: Compiling - curl), CVE-2025-15467 (Server: Compiling - OpenSSL)
+
+Release notes MySQL 8.4 (dev.mysql.com):
+  8.4.13.1 (2026-11-24): "This release is a Critical Security Patch Update" (trỏ tới CSPU 11/2026)
+  8.4.13   (2026-10-20): ra cùng ngày CPU 10/2026
+  Các bản trước: 8.4.12 (2026-08-18), 8.4.11 (2026-07-28), 8.4.10 (2026-06-16)
+Docker Hub (library/mysql): tag 8.4.x cao nhất = 8.4.13.1 (kiểm bằng check_mysql_version.py --online)
+
+Lịch rà soát tiếp theo (www.oracle.com/security-alerts): CPU kế tiếp 19/01/2027; CSPU kế tiếp 16/02/2027.
+CSPU 12/2026 phát hành chính thức ngày 15/12/2026: cần mở lại bản chính thức để xác nhận vẫn không có MySQL.
+
+Nguồn:
+  https://www.oracle.com/security-alerts/cpuoct2026.html
+  https://www.oracle.com/security-alerts/cspunov2026.html
+  https://www.oracle.com/security-alerts/cspudec2026.html
+  https://dev.mysql.com/doc/relnotes/mysql/8.4/en/news-8-4-13-1.html

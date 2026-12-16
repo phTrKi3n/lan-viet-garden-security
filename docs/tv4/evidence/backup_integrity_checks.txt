@@ -1,0 +1,58 @@
+Bản sao lưu: backups/lan_viet_garden_20261215-145716.sql.enc
+
+(a) python scripts/tv4/backup_restore.py verify backups/lan_viet_garden_20261215-145716.sql.enc
+SHA-256 khớp: 97ecdec5df7dd181…
+Giải mã Fernet + xác thực HMAC: OK
+Dump trọn vẹn (có dòng '-- Dump completed')
+BACKUP_VERIFY_PASSED
+
+(b) Bản sao bị sửa 1 byte (vị trí 100):
+SHA-256 KHÔNG khớp (f96373a8f234f424… != 97ecdec5df7dd181…): bản sao lưu đã bị thay đổi.   [exit=1]
+
+(c) Bản nguyên vẹn nhưng dùng SAI khóa BACKUP_ENCRYPTION_KEY:
+Giải mã thất bại: sai khóa hoặc dữ liệu bị sửa (HMAC không hợp lệ).   [exit=1]
+
+(d) 60 byte đầu của tệp .enc: gAAAAABrIPLcGaGvwzVYr23XAlzmKk-gxeOV4vSGFlUv6Wq1WFl9gWk90Mdp
+    Có chuỗi rõ 'INSERT INTO' / 'CREATE TABLE' trong tệp? False
+
+(e) Manifest backups/lan_viet_garden_20261215-145716.sql.enc.json:
+{
+  "file": "lan_viet_garden_20261215-145716.sql.enc",
+  "created_at": "2026-12-15T14:57:16",
+  "database": "lan_viet_garden",
+  "mysql_server_package": "8.4.13.1",
+  "encrypted": true,
+  "cipher": "Fernet (AES-128-CBC + HMAC-SHA256)",
+  "sha256": "97ecdec5df7dd18126da7345c74793db6ef200fa17cd4696ef7366e7592b9d53",
+  "size_bytes": 26956,
+  "tables": {
+    "audit_log": {
+      "rows": 47,
+      "checksum": 1170544227
+    },
+    "contact_messages": {
+      "rows": 0,
+      "checksum": 0
+    },
+    "order_items": {
+      "rows": 4,
+      "checksum": 1943955549
+    },
+    "orders": {
+      "rows": 3,
+      "checksum": 4260675043
+    },
+    "products": {
+      "rows": 8,
+      "checksum": 818074934
+    },
+    "sessions": {
+      "rows": 0,
+      "checksum": 0
+    },
+    "users": {
+      "rows": 2,
+      "checksum": 3218516891
+    }
+  }
+}

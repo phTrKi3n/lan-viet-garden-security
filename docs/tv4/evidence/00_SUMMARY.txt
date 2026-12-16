@@ -1,0 +1,9 @@
+TV4 · chạy lúc 2026-12-15T14:57:02
+[ĐẠT] MySQL khởi tạo schema + dữ liệu mẫu
+[ĐẠT] DB-04 LOCAL INFILE tắt 2 phía
+[ĐẠT] DB-09 phiên bản 8.4 LTS đã khóa + đối chiếu bản vá
+[ĐẠT] Sao lưu mã hóa + diễn tập phục hồi
+[ĐẠT] Toàn vẹn bản sao lưu (sửa byte / sai khóa)
+[ĐẠT] WB-05 kiểm kê + dò HTTP + log/audit + chặn khởi động
+[ĐẠT] pytest toàn bộ (gồm mysql_live)
+TV4_ALL_CHECKS_PASSED

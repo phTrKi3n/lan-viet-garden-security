@@ -1,0 +1,20 @@
+MySQL 8.4.13 | @@GLOBAL.local_infile=0 (nguồn: COMMAND_LINE) | secure_file_priv=/var/lib/mysql-files/
+[PASS] Máy chủ tắt local_infile: giá trị hiệu lực = 0
+
+Ma trận kiểm thử (root, bảng TẠM):  máy chủ x client -> kết quả
+[PASS]   máy chủ=TẮT x client=TẮT: TỪ CHỐI (error 3948: Loading local data is disabled; this must be enabled on both the client and server sides)
+[PASS]   máy chủ=TẮT x client=BẬT: TỪ CHỐI (error 3948: Loading local data is disabled; this must be enabled on both the client and server sides)
+[PASS]   máy chủ=BẬT x client=TẮT: TỪ CHỐI (error 3948: Loading local data is disabled; this must be enabled on both the client and server sides)
+[PASS]   máy chủ=BẬT x client=BẬT: cho phép (LOADED rows=1)
+
+Kết nối của ứng dụng Flask (flask_app.db._default_connector, tài khoản lanviet_app):
+[PASS]   máy chủ local_infile=0: TỪ CHỐI (error 3948: Loading local data is disabled; this must be enabled on both the client and server sides)
+[PASS]   máy chủ local_infile=1: TỪ CHỐI (error 3948: Loading local data is disabled; this must be enabled on both the client and server sides)
+
+[PASS] Đã trả máy chủ về local_infile=0: giá trị hiện tại = 0
+[PASS] Dữ liệu mẫu khởi tạo khi LOCAL INFILE tắt: products=8, users=2, orders=3, order_items=4
+[PASS] db/init/*.sql không dùng LOAD DATA: không có
+DB04_LOCAL_INFILE_CHECKS_PASSED
+
+=== Sau 'docker compose restart mysql' (giá trị lấy lại từ cờ --local-infile=0 trong docker-compose.yml) ===
+MySQL 8.4.13 | @@GLOBAL.local_infile=0 (nguồn: COMMAND_LINE) | secure_file_priv=/var/lib/mysql-files/

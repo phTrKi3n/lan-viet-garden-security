@@ -1,0 +1,14 @@
+[PASS] Compose khóa phiên bản cụ thể (tag + digest): mysql:8.4.13.1@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+[PASS] Compose khớp chính sách: mysql:8.4.13.1@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
+Đang chạy: VERSION()=8.4.13 | gói máy chủ=8.4.13.1 | MySQL Community Server - GPL | Linux/x86_64
+[PASS] Container chạy đúng image đã khóa: mysql:8.4.13.1@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac (digest sha256:2eefa3710282…)
+[PASS] Thuộc dòng LTS còn hỗ trợ: 8.4.13.1 thuộc 8.4.x LTS
+[PASS] Phiên bản gói = phiên bản đã khóa: 8.4.13.1
+[PASS] VERSION() khớp phần lõi của bản đã khóa: 8.4.13 (MySQL không in số hotfix .1 trong VERSION(), xem gói)
+[PASS] Không thấp hơn bản vá tối thiểu: 8.4.13.1 >= 8.4.13.1
+[PASS] Đã vá theo Oracle Critical Patch Update - October 2026 (Rev 4, 25/11/2026): bị ảnh hưởng 8.4.0-8.4.12 (67 CVE, CVSS tối đa 9.8) -> sửa ở 8.4.13
+[PASS] Đã vá theo Oracle Critical Security Patch Update - November 2026: bị ảnh hưởng 8.4.0-8.4.13 (7 CVE, CVSS tối đa 9.1) -> sửa ở 8.4.13.1
+[INFO] Oracle Critical Security Patch Update - December 2026 (pre-release): không có sản phẩm MySQL
+[PASS] Hạn rà soát bản vá kế tiếp: hôm nay 2026-12-15, rà lại trước/đúng 2027-01-19 (đợt CPU kế tiếp của Oracle)
+[PASS] Docker Hub: bản 8.4.x mới nhất: 8.4.13.1 (14 tag 8.4.x) -> đang dùng bản mới nhất
+DB09_VERSION_CHECKS_PASSED

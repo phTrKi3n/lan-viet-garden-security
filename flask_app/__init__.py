@@ -14,6 +14,7 @@ from flask_app.routes.catalog import catalog_bp
 from flask_app.routes.orders import orders_bp
 from flask_app.security.auth import auth_bp, get_current_user
 from flask_app.security.csrf import init_csrf
+from flask_app.security.deploy_files import init_deploy_file_protection
 from flask_app.security.session import init_session
 from flask_app.security.throttle import init_throttle
 from flask_app.security.validate import PATTERNS, ValidationError
@@ -60,6 +61,9 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
         raise RuntimeError(
             "Thiếu FLASK_SECRET_KEY. Đặt biến môi trường (xem .env.flask.example) trước khi chạy ứng dụng."
         )
+
+    # WB-05 (TV4): chỉ phục vụ static/, cấu hình-log-sao lưu ngoài webroot, chặn tệp nhạy cảm
+    init_deploy_file_protection(app)
 
     # Bật autoescape cho mọi template HTML/Jinja2 (nền tảng chống XSS - WA-01)
     app.jinja_options = {**app.jinja_options, "autoescape": True}

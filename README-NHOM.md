@@ -15,9 +15,10 @@
 | `tv5` | Giỏ hàng & Đặt hàng | `WB-03`, `DB-06`, `DB-08` (tự chuyển đổi giỏ hàng/đặt hàng sang Python/MySQL, giao dịch đặt hàng, quyền tiến trình & giới hạn tài nguyên MySQL) | `docs/tasks/TV5_CHECKLIST.md`, route giỏ hàng/đặt hàng dùng chung DAL TV3 |
 
 ## 3. Khởi chạy môi trường demo cục bộ
-1. Tạo file `.env` từ `.env.flask.example` (không commit `.env`):
+1. Tạo file `.env` từ `.env.flask.example` (không commit `.env`), rồi **thay `FLASK_SECRET_KEY`** bằng khóa ngẫu nhiên (từ nhánh `tv4`, ứng dụng từ chối khởi động nếu còn giá trị mẫu — WB-05) và điền `BACKUP_ENCRYPTION_KEY` nếu cần sao lưu:
    ```powershell
    Copy-Item .env.flask.example .env
+   python -c "import secrets; print(secrets.token_hex(32))"
    ```
 2. Bật Docker Desktop và khởi chạy MySQL 8.4. Việc cấp tài khoản `lanviet_app` (và migrator/readonly) do `db/provision_accounts.py` thực hiện với mật khẩu sinh ngẫu nhiên — `db/init/03_privileges.sql` chỉ là tài liệu ma trận quyền, KHÔNG tạo tài khoản. Quy trình đầy đủ: xem `docs/tv2/bootstrap-mysql84.md` (hoặc chạy `./db/bootstrap_mysql84.sh`):
    ```powershell
@@ -36,6 +37,11 @@
    ```powershell
    .\.venv\Scripts\python.exe -m pytest -v
    ```
+6. (TV4) Chạy toàn bộ kiểm tra WB-05 / DB-04 / DB-09 / sao lưu–phục hồi và ghi bằng chứng vào `docs/tv4/evidence/` (cần MySQL đang chạy; script tự bật và tự tắt Flask):
+   ```powershell
+   .\.venv\Scripts\python.exe scripts\tv4\run_all_checks.py
+   ```
+   Sao lưu thủ công: `scripts\tv4\backup_restore.py backup` · kiểm tra bản vá MySQL: `scripts\tv4\check_mysql_version.py --online`. Báo cáo: `docs/tv4/BAO_CAO_PHAN_TV4.docx`.
 
 ## 4. Tài khoản mẫu phục vụ kiểm chứng (chỉ dùng cho môi trường demo cục bộ)
 - Tài khoản 1 (sở hữu đơn hàng `#1`, `#2`): `an.nguyen@demo.local` / `LanViet@An2026!`

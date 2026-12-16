@@ -1,0 +1,38 @@
+=== logs/app.log (ngoài webroot): dòng sinh ra trong lần dò này ===
+2026-12-15 14:57:22,396 INFO HTTP 404 GET /static/ ip=127.0.0.1
+2026-12-15 14:57:22,413 INFO HTTP 404 GET /static/css/ ip=127.0.0.1
+2026-12-15 14:57:22,416 INFO HTTP 404 GET /.env ip=127.0.0.1
+2026-12-15 14:57:22,418 INFO HTTP 404 GET /.env.flask.example ip=127.0.0.1
+2026-12-15 14:57:22,420 WARNING WB-05 blocked static file: path=/static/../.env ip=127.0.0.1
+2026-12-15 14:57:22,458 INFO HTTP 404 GET /static/../.env ip=127.0.0.1
+2026-12-15 14:57:22,461 WARNING WB-05 blocked static file: path=/static/../.env ip=127.0.0.1
+2026-12-15 14:57:22,495 INFO HTTP 404 GET /static/../.env ip=127.0.0.1
+2026-12-15 14:57:22,522 WARNING WB-05 blocked static file: path=/static/../.env ip=127.0.0.1
+2026-12-15 14:57:22,579 INFO HTTP 404 GET /static/../.env ip=127.0.0.1
+2026-12-15 14:57:22,600 WARNING WB-05 blocked static file: path=/static/..\.env ip=127.0.0.1
+2026-12-15 14:57:22,631 INFO HTTP 404 GET /static/..\.env ip=127.0.0.1
+2026-12-15 14:57:22,647 WARNING WB-05 blocked static file: path=/static/../../run.py ip=127.0.0.1
+2026-12-15 14:57:22,679 INFO HTTP 404 GET /static/../../run.py ip=127.0.0.1
+... tổng: 25 dòng HTTP 4xx, 11 dòng WB-05 blocked
+
+=== audit_log (MySQL): sự kiện static_sensitive_blocked trong lần dò này ===
+  #48 static_sensitive_blocked {"path": "/static/../.env"}
+  #49 static_sensitive_blocked {"path": "/static/../.env"}
+  #50 static_sensitive_blocked {"path": "/static/../.env"}
+  #51 static_sensitive_blocked {"path": "/static/..\\.env"}
+  #52 static_sensitive_blocked {"path": "/static/../../run.py"}
+  #53 static_sensitive_blocked {"path": "/static/../../logs/wb05_probe.log"}
+  #54 static_sensitive_blocked {"path": "/static/../../backups/wb05_probe.sql"}
+  #55 static_sensitive_blocked {"path": "/static/../templates/base.html"}
+  #56 static_sensitive_blocked {"path": "/static/wb05_probe.bak"}
+  #57 static_sensitive_blocked {"path": "/static/.wb05_probe"}
+  #58 static_sensitive_blocked {"path": "/static/css/wb05_probe.sql"}
+
+=== Khởi động khi FLASK_SECRET_KEY là giá trị mẫu -> exit=1 (ứng dụng từ chối chạy) ===
+RuntimeError: WB-05: cấu hình triển khai không an toàn:
+ - FLASK_SECRET_KEY đang là giá trị mẫu hoặc ngắn hơn 32 ký tự. Tạo khóa mới bằng: python -c "import secrets; print(secrets.token_hex(32))"
+
+=== Khởi động khi LOG_DIR/BACKUP_DIR đặt trong flask_app/static -> exit=1 (ứng dụng từ chối chạy) ===
+RuntimeError: WB-05: cấu hình triển khai không an toàn:
+ - LOG_DIR (flask_app\static\logs) nằm trong thư mục công khai flask_app\static
+ - BACKUP_DIR (flask_app\static\backups) nằm trong thư mục công khai flask_app\static

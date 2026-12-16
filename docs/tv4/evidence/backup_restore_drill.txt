@@ -1,0 +1,31 @@
+Diễn tập sao lưu/phục hồi · máy chủ MySQL gói 8.4.13.1 · container lanviet-mysql-84
+1. Sao lưu: backups/lan_viet_garden_20261215-145716.sql.enc (26,956 byte, mã hóa=True)
+   Nằm ngoài webroot: True (webroot = flask_app/static)
+2. Kiểm tra bản sao lưu: SHA-256 khớp: 97ecdec5df7dd181…; Giải mã Fernet + xác thực HMAC: OK; Dump trọn vẹn (có dòng '-- Dump completed')
+3. Phục hồi vào CSDL mới `lan_viet_garden_restore_drill` (giả lập máy chủ thay thế):
+   Đã nạp 20,148 byte vào CSDL `lan_viet_garden_restore_drill`
+  Bảng               Dòng gốc  Dòng phục hồi   CHECKSUM gốc  CHECKSUM phục hồi  KQ
+  audit_log                47             47     1170544227         1170544227  OK
+  contact_messages          0              0              0                  0  OK
+  order_items               4              4     1943955549         1943955549  OK
+  orders                    3              3     4260675043         4260675043  OK
+  products                  8              8      818074934          818074934  OK
+  sessions                  0              0              0                  0  OK
+  users                     2              2     3218516891         3218516891  OK
+  Trigger: gốc=3, phục hồi=3 -> OK
+  Ràng buộc CHECK: gốc=7, phục hồi=7 -> OK
+4. Giả lập sự cố: DROP TABLE order_items; DELETE FROM orders; UPDATE products SET price=1, stock=0
+   Sau sự cố: audit_log=47, contact_messages=0, orders=0, products=8, sessions=0, users=2 · order_items: MẤT BẢNG
+5. Phục hồi lại từ bản sao lưu và so sánh với CSDL gốc:
+  Bảng               Dòng gốc  Dòng phục hồi   CHECKSUM gốc  CHECKSUM phục hồi  KQ
+  audit_log                47             47     1170544227         1170544227  OK
+  contact_messages          0              0              0                  0  OK
+  order_items               4              4     1943955549         1943955549  OK
+  orders                    3              3     4260675043         4260675043  OK
+  products                  8              8      818074934          818074934  OK
+  sessions                  0              0              0                  0  OK
+  users                     2              2     3218516891         3218516891  OK
+  Trigger: gốc=3, phục hồi=3 -> OK
+  Ràng buộc CHECK: gốc=7, phục hồi=7 -> OK
+6. Đã xóa CSDL diễn tập `lan_viet_garden_restore_drill`
+RESTORE_DRILL_PASSED

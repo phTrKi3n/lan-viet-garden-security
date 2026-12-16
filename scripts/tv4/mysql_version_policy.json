@@ -1,0 +1,45 @@
+{
+  "lts_series": "8.4",
+  "pinned_version": "8.4.13.1",
+  "pinned_image": "mysql:8.4.13.1@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac",
+  "minimum_patched_version": "8.4.13.1",
+  "checked_on": "2026-12-15",
+  "next_review": "2027-01-19",
+  "advisories": [
+    {
+      "name": "Oracle Critical Patch Update - October 2026 (Rev 4, 25/11/2026)",
+      "url": "https://www.oracle.com/security-alerts/cpuoct2026.html",
+      "mysql_server_84_affected": "8.4.0-8.4.12",
+      "mysql_server_84_cves": 67,
+      "max_cvss": 9.8,
+      "fixed_in": "8.4.13"
+    },
+    {
+      "name": "Oracle Critical Security Patch Update - November 2026",
+      "url": "https://www.oracle.com/security-alerts/cspunov2026.html",
+      "mysql_server_84_affected": "8.4.0-8.4.13",
+      "mysql_server_84_cves": 7,
+      "max_cvss": 9.1,
+      "fixed_in": "8.4.13.1"
+    },
+    {
+      "name": "Oracle Critical Security Patch Update - December 2026 (pre-release)",
+      "url": "https://www.oracle.com/security-alerts/cspudec2026.html",
+      "mysql_server_84_affected": "không có sản phẩm MySQL",
+      "mysql_server_84_cves": 0,
+      "max_cvss": null,
+      "fixed_in": null
+    }
+  ],
+  "release_notes": {
+    "url": "https://dev.mysql.com/doc/relnotes/mysql/8.4/en/",
+    "latest": "8.4.13.1 (2026-11-24)",
+    "latest_note": "Release notes: 'This release is a Critical Security Patch Update' (CSPU 11/2026)",
+    "previous": ["8.4.13 (2026-10-20)", "8.4.12 (2026-08-18)", "8.4.11 (2026-07-28)"]
+  },
+  "schedule": {
+    "source": "https://www.oracle.com/security-alerts/",
+    "next_cpu": "2027-01-19",
+    "next_cspu": "2027-02-16"
+  }
+}

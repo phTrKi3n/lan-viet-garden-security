@@ -22,9 +22,11 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Cơ sở dữ liệu & log
+# Cơ sở dữ liệu, log & bản sao lưu (WB-05: luôn nằm ngoài webroot và ngoài git)
 server/data/
 mysql_data/
+logs/
+backups/
 *.db
 *.db-*
 *.log
