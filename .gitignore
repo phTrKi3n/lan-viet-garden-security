@@ -1,11 +1,6 @@
-# Phụ thuộc & bản build
-node_modules/
-dist/
-
 # Bí mật & cấu hình môi trường - KHÔNG đưa lên GitHub
 .env
 .env.*
-!.env.example
 !.env.flask.example
 
 # Python & kiểm thử
@@ -15,7 +10,6 @@ __pycache__/
 .pytest_cache/
 
 # Cơ sở dữ liệu & log
-server/data/
 mysql_data/
 *.db
 *.db-*
