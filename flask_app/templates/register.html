@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+
+{% block title %}Đăng ký · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page auth">
+  <form class="form-card auth__card" method="post" action="{{ url_for('auth.register') }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <h1>Đăng ký</h1>
+
+    <div class="field{% if errors.full_name %} field--error{% endif %}">
+      <label for="full_name">Họ và tên</label>
+      <input id="full_name" name="full_name" type="text" value="{{ values.full_name }}" maxlength="80" autocomplete="name" required />
+      {% if errors.full_name %}<p class="field__error" role="alert">{{ errors.full_name }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if errors.email %} field--error{% endif %}">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="{{ values.email }}" maxlength="254" autocomplete="username" required />
+      {% if errors.email %}<p class="field__error" role="alert">{{ errors.email }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if errors.password %} field--error{% endif %}">
+      <label for="password">Mật khẩu</label>
+      <input id="password" name="password" type="password" maxlength="72" autocomplete="new-password" required />
+      <p class="field__hint">Ít nhất 10 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</p>
+      {% if errors.password %}<p class="field__error" role="alert">{{ errors.password }}</p>{% endif %}
+    </div>
+
+    <div class="field{% if errors.confirm_password %} field--error{% endif %}">
+      <label for="confirm_password">Xác nhận mật khẩu</label>
+      <input id="confirm_password" name="confirm_password" type="password" maxlength="72" autocomplete="new-password" required />
+      {% if errors.confirm_password %}<p class="field__error" role="alert">{{ errors.confirm_password }}</p>{% endif %}
+    </div>
+
+    <button type="submit" class="btn btn--primary btn--block btn--lg">Tạo tài khoản</button>
+    <p class="auth__switch">Đã có tài khoản? <a href="{{ url_for('auth.login') }}">Đăng nhập</a></p>
+  </form>
+</div>
+{% endblock %}

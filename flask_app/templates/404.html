@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% from '_orchid_art.html' import orchid_art %}
+
+{% block title %}{{ title or 'Không tìm thấy' }} · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page container notfound">
+  {{ orchid_art('#d9c7d6', '#bfa8bb', 120, false) }}
+  <h1>{{ status_code or 404 }} – {{ title or 'Không tìm thấy trang' }}</h1>
+  <p>{{ message or 'Trang hoặc đơn hàng bạn tìm không tồn tại hoặc không thuộc quyền truy cập của bạn.' }}</p>
+  <a href="/" class="btn btn--primary">Về trang chủ</a>
+</div>
+{% endblock %}

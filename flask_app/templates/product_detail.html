@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_orchid_art.html' import orchid_art %}
+
+{% block title %}{{ product.name }} · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Trang chủ</a> / <a href="{{ url_for('catalog.products_page') }}">Sản phẩm</a> / <span>{{ product.name }}</span>
+    </nav>
+    <div class="detail">
+      <div class="detail__media">
+        {{ orchid_art(product.color, product.accent, 240, true) }}
+      </div>
+      <div class="detail__info">
+        <p class="eyebrow">{{ product.species }}</p>
+        <h1>{{ product.name }}</h1>
+        <p class="detail__price">{{ product.price | vnd }}</p>
+        <p>{{ product.description }}</p>
+        <div class="detail__care">
+          <h2>Cách chăm sóc</h2>
+          <p>{{ product.care }}</p>
+        </div>
+        <p class="{{ 'stock stock--ok' if product.stock > 0 else 'stock stock--out' }}">
+          {{ ('Còn ' ~ product.stock ~ ' chậu') if product.stock > 0 else 'Tạm hết hàng' }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

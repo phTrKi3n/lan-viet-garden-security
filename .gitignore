@@ -6,9 +6,21 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.flask.example
+# DB-01: file secret cục bộ sinh bởi db/provision_accounts.py
+*.secret
+*.secret.env
+mysql.env
+
+# Python & kiểm thử
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
 # Cơ sở dữ liệu & log
 server/data/
+mysql_data/
 *.db
 *.db-*
 *.log
