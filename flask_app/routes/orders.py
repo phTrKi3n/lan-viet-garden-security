@@ -51,7 +51,26 @@ def order_detail_page(raw_order_id: str):
         return _no_store(make_response(render_template("404.html"), 404))
 
     items = list_order_items_for_user(order_id, user_id)
-    resp = make_response(render_template("order_detail.html", order=order, items=items))
+    raw_note = str(order.get("note") or "")
+    prefix = "[PTTT: Chuyển khoản ngân hàng]"
+    if raw_note.startswith(prefix):
+        payment_method = "bank_transfer"
+        payment_label = "Chuyển khoản ngân hàng (mô phỏng QR)"
+        display_note = raw_note[len(prefix) :].strip()
+    else:
+        payment_method = "cod"
+        payment_label = "Thanh toán khi nhận hàng (COD)"
+        display_note = raw_note
+    resp = make_response(
+        render_template(
+            "order_detail.html",
+            order=order,
+            items=items,
+            payment_method=payment_method,
+            payment_label=payment_label,
+            display_note=display_note,
+        )
+    )
     return _no_store(resp)
 
 

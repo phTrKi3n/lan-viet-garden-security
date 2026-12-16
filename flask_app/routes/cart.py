@@ -13,6 +13,7 @@ from flask_app.security.validate import (
 )
 
 cart_bp = Blueprint("cart", __name__)
+BANK_TRANSFER_PREFIX = "[PTTT: Chuyển khoản ngân hàng]"
 
 
 @cart_bp.after_request
@@ -95,10 +96,17 @@ def checkout():
     if blocked is not None:
         return blocked
 
-    data = whitelisted_form(request.form, ("csrf_token", "phone", "address", "note", "idempotency_key"))
+    data = whitelisted_form(request.form, ("csrf_token", "phone", "address", "note", "idempotency_key", "payment_method"))
     phone = clean_str(data.get("phone"), "phone", max_len=15, pattern=PATTERNS["phone"])
     address = clean_str(data.get("address"), "address", min_len=10, max_len=200)
-    note = clean_str(data.get("note"), "note", max_len=300, optional=True, multiline=True)
+    payment_method = (data.get("payment_method") or "cod").strip()
+    if payment_method not in ("cod", "bank_transfer"):
+        raise ValidationError("payment_method", "Phương thức thanh toán không hợp lệ.")
+    if payment_method == "bank_transfer":
+        raw_note = clean_str(data.get("note"), "note", max_len=260, optional=True, multiline=True)
+        stored_note = f"{BANK_TRANSFER_PREFIX} {raw_note}" if raw_note else BANK_TRANSFER_PREFIX
+    else:
+        stored_note = clean_str(data.get("note"), "note", max_len=300, optional=True, multiline=True)
 
     if "idempotency_key" in data:
         submitted_key = clean_str(data.get("idempotency_key"), "idempotency_key", max_len=128, optional=True) or ""
@@ -116,8 +124,8 @@ def checkout():
             )
 
     items = [(int(key), qty) for key, qty in _safe_cart().items()]
-    order_id = create_order_atomic(user_id, items, phone, address, note)
+    order_id = create_order_atomic(user_id, items, phone, address, stored_note)
     session.pop("cart", None)
     session.pop("checkout_token", None)
-    record_audit("order_created", user_id, {"orderId": order_id})
+    record_audit("order_created", user_id, {"orderId": order_id, "paymentMethod": payment_method})
     return redirect(url_for("orders.order_detail_page", raw_order_id=order_id), 303)

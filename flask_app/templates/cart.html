@@ -42,7 +42,18 @@
         <input type="hidden" name="idempotency_key" value="{{ checkout_token or '' }}">
         <div class="field"><label for="phone">Điện thoại</label><input id="phone" name="phone" type="tel" maxlength="15" required autocomplete="tel"></div>
         <div class="field"><label for="address">Địa chỉ nhận hàng</label><input id="address" name="address" minlength="10" maxlength="200" required autocomplete="street-address"></div>
-        <div class="field"><label for="note">Ghi chú (tùy chọn)</label><textarea id="note" name="note" maxlength="300"></textarea></div>
+        <fieldset class="payment-options">
+          <legend>Phương thức thanh toán</legend>
+          <label class="payment-option">
+            <input type="radio" name="payment_method" value="cod" checked />
+            <span>Thanh toán khi nhận hàng (COD)</span>
+          </label>
+          <label class="payment-option">
+            <input type="radio" name="payment_method" value="bank_transfer" />
+            <span>Chuyển khoản ngân hàng (mô phỏng QR – không thu thập số thẻ/CVV)</span>
+          </label>
+        </fieldset>
+        <div class="field"><label for="note">Ghi chú (tùy chọn)</label><textarea id="note" name="note" maxlength="260"></textarea></div>
         <button class="btn btn--primary btn--block">Đặt hàng</button>
       </form>
       {% else %}

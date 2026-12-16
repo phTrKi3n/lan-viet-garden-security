@@ -323,36 +323,36 @@ svg {
 }
 
 @media (max-width: 880px) {
+  .header__inner {
+    height: auto;
+    min-height: 64px;
+    padding: 10px 0;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
   .nav-toggle {
-    display: block;
+    display: none;
   }
 
   .nav {
-    display: none;
-    position: absolute;
-    top: 70px;
-    left: 0;
-    right: 0;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    padding: 16px;
-    background: var(--cream);
-    border-bottom: 1px solid var(--line);
-    box-shadow: var(--shadow);
-  }
-
-  .nav--open {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 10px 16px;
   }
 
   .nav__list {
-    flex-direction: column;
-    gap: 6px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 10px 16px;
   }
 
   .nav__actions {
     flex-wrap: wrap;
+    gap: 10px;
   }
 }
 

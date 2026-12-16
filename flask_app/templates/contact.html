@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Liên hệ · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page">
+  <section class="page-hero page-hero--compact">
+    <div class="container">
+      <p class="eyebrow">Liên hệ</p>
+      <h1>Chúng tôi luôn sẵn sàng lắng nghe</h1>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container two-col">
+      <div class="contact-info">
+        <h2>Thông tin vườn lan</h2>
+        <ul>
+          <li><strong>Địa chỉ:</strong> 123 Đường Hoa Lan, Phường 8, Đà Lạt</li>
+          <li><strong>Hotline:</strong> 0900 000 000</li>
+          <li><strong>Email:</strong> lienhe@lanviet.example</li>
+          <li><strong>Giờ mở cửa:</strong> 7:00 – 20:00 tất cả các ngày</li>
+        </ul>
+        <p>Bạn cần tư vấn chọn lan, báo giá sỉ hay đặt lịch tham quan vườn? Hãy để lại lời nhắn.</p>
+      </div>
+
+      <form class="form-card" method="post" action="{{ url_for('catalog.contact_page') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <div class="field">
+          <label for="contact-name">Họ và tên</label>
+          <input id="contact-name" name="name" type="text" minlength="2" maxlength="80" required autocomplete="name" value="{{ form_values.get('name', '') }}" />
+        </div>
+        <div class="field">
+          <label for="contact-email">Email</label>
+          <input id="contact-email" name="email" type="email" maxlength="254" required autocomplete="email" value="{{ form_values.get('email', '') }}" />
+        </div>
+        <div class="field">
+          <label for="contact-message">Nội dung</label>
+          <textarea id="contact-message" name="message" rows="5" minlength="10" maxlength="2000" required>{{ form_values.get('message', '') }}</textarea>
+        </div>
+        {% if error_message %}
+          <p class="alert alert--error" role="alert">{{ error_message }}</p>
+        {% endif %}
+        {% if success_message %}
+          <p class="alert alert--success" role="status">{{ success_message }}</p>
+        {% endif %}
+        <button type="submit" class="btn btn--primary btn--block">Gửi lời nhắn</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

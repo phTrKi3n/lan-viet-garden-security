@@ -17,7 +17,7 @@ csrf = CSRFProtect()
 _WTF_SESSION_KEY = "csrf_token"
 _SEED_MARKER_KEY = "_lv_csrf_seed"
 # Chỉ các trang render form thay đổi dữ liệu mới cần guest session khi GET.
-_CSRF_FORM_ENDPOINTS = frozenset({"auth.login", "auth.register"})
+_CSRF_FORM_ENDPOINTS = frozenset({"auth.login", "auth.register", "catalog.contact_page"})
 
 
 def init_csrf(app: Flask, *, secure: bool) -> None:

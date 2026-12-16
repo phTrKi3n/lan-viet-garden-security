@@ -357,3 +357,97 @@
 }
 .cart-row .cart-line__info { flex: 1 1 180px; }
 .cart-row input[type="number"] { width: 5em; }
+
+/* Bộ lọc danh mục & thanh toán mô phỏng */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 860px;
+  margin-top: 16px;
+}
+
+.filter-bar input[type="search"] {
+  flex: 2 1 220px;
+  min-width: 0;
+}
+
+.filter-bar select {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.payment-options {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.payment-options legend {
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 0 6px;
+  color: var(--plum-900);
+}
+
+.payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+.payment-option input[type="radio"] {
+  width: auto;
+  margin-top: 4px;
+}
+
+.payment-box {
+  margin: 0 0 24px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--pink-100);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+}
+
+.payment-box__details {
+  flex: 1 1 260px;
+}
+
+.payment-box__details h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.payment-box__details p {
+  margin: 4px 0;
+}
+
+.payment-box__note {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 8px;
+}
+
+.payment-box__qr {
+  background: var(--white);
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+}
+
+.alert--success {
+  background: var(--leaf-100);
+  color: var(--leaf);
+  border: 1px solid var(--leaf);
+}

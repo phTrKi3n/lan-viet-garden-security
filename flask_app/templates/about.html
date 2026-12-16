@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% from '_orchid_art.html' import orchid_art %}
+
+{% block title %}Giới thiệu · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page">
+  <section class="page-hero">
+    <div class="container page-hero__inner">
+      <div>
+        <p class="eyebrow">Về chúng tôi</p>
+        <h1>Câu chuyện Lan Việt Garden</h1>
+        <p class="lead">
+          Từ niềm đam mê của một gia đình làm vườn ở Đà Lạt, Lan Việt Garden mong muốn đưa vẻ đẹp tinh khôi
+          của hoa lan đến mọi ngôi nhà Việt.
+        </p>
+      </div>
+      {{ orchid_art('#8e3c9e', '#f2d16b', 150, true) }}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container two-col">
+      <div>
+        <h2>Sứ mệnh</h2>
+        <p>
+          Chúng tôi tin rằng một chậu lan đẹp có thể làm bừng sáng cả không gian sống. Vì thế, Lan Việt Garden
+          tự ươm trồng, tuyển chọn kỹ lưỡng và hướng dẫn chăm sóc tận tình để hoa luôn tươi lâu nhất có thể.
+        </p>
+        <p>
+          Đội ngũ kỹ sư nông nghiệp của vườn luôn sẵn sàng tư vấn miễn phí cho bạn trong suốt quá trình chăm cây.
+        </p>
+      </div>
+      <ol class="timeline">
+        <li><strong>2012</strong><p>Khởi đầu với 200 chậu hồ điệp trong khu vườn nhỏ ở Đà Lạt.</p></li>
+        <li><strong>2016</strong><p>Mở rộng nhà kính 3.000 m², bắt đầu nhân giống cấy mô.</p></li>
+        <li><strong>2020</strong><p>Ra mắt cửa hàng trực tuyến, giao lan đến 20 tỉnh thành.</p></li>
+        <li><strong>2025</strong><p>Đạt 15.000 khách hàng thân thiết và hơn 40 giống lan.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--tint">
+    <div class="container">
+      <h2 class="text-center">Giá trị cốt lõi</h2>
+      <div class="values">
+        <div class="value">
+          <h3>Tận tâm</h3>
+          <p>Mỗi chậu lan được chăm như chăm người thân trước khi đến tay bạn.</p>
+        </div>
+        <div class="value">
+          <h3>Minh bạch</h3>
+          <p>Giá niêm yết rõ ràng, mô tả đúng giống, đúng tình trạng cây.</p>
+        </div>
+        <div class="value">
+          <h3>Bền vững</h3>
+          <p>Giá thể tái chế, hạn chế hóa chất, bao bì thân thiện môi trường.</p>
+        </div>
+        <div class="value">
+          <h3>An toàn</h3>
+          <p>Thông tin khách hàng được bảo vệ: TLS kết nối CSDL, mật khẩu băm và phiên phía máy chủ.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container text-center">
+      <h2>Ghé thăm vườn lan</h2>
+      <p class="lead">Vườn mở cửa đón khách tham quan mỗi ngày từ 7:00 đến 20:00.</p>
+      <a href="{{ url_for('catalog.contact_page') }}" class="btn btn--primary btn--lg">Đặt lịch tham quan</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -44,6 +44,8 @@ class Config:
     REGISTER_IP_WINDOW_SECONDS: int = 60 * 60
     ORDER_IP_MAX_REQUESTS: int = 30
     ORDER_IP_WINDOW_SECONDS: int = 15 * 60
+    CONTACT_IP_MAX_REQUESTS: int = 5
+    CONTACT_IP_WINDOW_SECONDS: int = 60 * 60
     THROTTLE_MAX_KEYS: int = 10_000
 
     MYSQL_HOST: str = os.environ.get("MYSQL_HOST", "127.0.0.1")

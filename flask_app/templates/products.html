@@ -9,7 +9,7 @@
     <div class="container">
       <p class="eyebrow">Cửa hàng</p>
       <h1>Tất cả sản phẩm</h1>
-      <form class="search" role="search" method="get" action="{{ url_for('catalog.products_page') }}">
+      <form class="filter-bar" role="search" method="get" action="{{ url_for('catalog.products_page') }}">
         <label for="search" class="sr-only">Tìm kiếm hoa lan</label>
         <input
           id="search"
@@ -19,16 +19,31 @@
           value="{{ q }}"
           maxlength="60"
         />
-        <button type="submit" class="btn btn--primary">Tìm</button>
+        <label for="species-filter" class="sr-only">Dòng lan</label>
+        <select id="species-filter" name="species">
+          <option value="">Tất cả dòng lan</option>
+          {% for sp in species_list %}
+          <option value="{{ sp }}" {% if selected_species == sp %}selected{% endif %}>{{ sp }}</option>
+          {% endfor %}
+        </select>
+        <label for="sort-filter" class="sr-only">Sắp xếp</label>
+        <select id="sort-filter" name="sort">
+          <option value="default" {% if selected_sort == 'default' %}selected{% endif %}>Nổi bật nhất</option>
+          <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Giá tăng dần</option>
+          <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Giá giảm dần</option>
+        </select>
+        <button type="submit" class="btn btn--primary">Lọc &amp; Tìm</button>
       </form>
     </div>
   </section>
 
   <section class="section">
     <div class="container">
-      {% if q %}
+      {% if q or selected_species %}
         <p class="result-note">
-          Kết quả cho “<strong>{{ q }}</strong>”: {{ products | length }} sản phẩm
+          {% if q %}Kết quả cho “<strong>{{ q }}</strong>”{% endif %}
+          {% if selected_species %}{% if q %} · {% endif %}Dòng lan: <strong>{{ selected_species }}</strong>{% endif %}
+          : {{ products | length }} sản phẩm
         </p>
       {% endif %}
 

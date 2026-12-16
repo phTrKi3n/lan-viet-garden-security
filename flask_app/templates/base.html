@@ -24,6 +24,8 @@
           <ul class="nav__list">
             <li><a href="/" class="nav__link">Trang chủ</a></li>
             <li><a href="/san-pham" class="nav__link">Sản phẩm</a></li>
+            <li><a href="{{ url_for('catalog.about_page') }}" class="nav__link">Giới thiệu</a></li>
+            <li><a href="{{ url_for('catalog.contact_page') }}" class="nav__link">Liên hệ</a></li>
           </ul>
           <div class="nav__actions">
             {% if current_user %}
@@ -53,6 +55,8 @@
           <h4>Khám phá</h4>
           <ul>
             <li><a href="/san-pham">Tất cả sản phẩm</a></li>
+            <li><a href="{{ url_for('catalog.about_page') }}">Giới thiệu vườn lan</a></li>
+            <li><a href="{{ url_for('catalog.contact_page') }}">Liên hệ tư vấn</a></li>
             <li><a href="/">Trang chủ</a></li>
           </ul>
         </div>

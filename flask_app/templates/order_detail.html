@@ -25,13 +25,45 @@
         <dt>Địa chỉ</dt>
         <dd>{{ order.address }}</dd>
       </div>
-      {% if order.note %}
+      <div>
+        <dt>Thanh toán</dt>
+        <dd>{{ payment_label }}</dd>
+      </div>
+      {% if display_note %}
       <div>
         <dt>Ghi chú</dt>
-        <dd>{{ order.note }}</dd>
+        <dd>{{ display_note }}</dd>
       </div>
       {% endif %}
     </dl>
+
+    {% if payment_method == 'bank_transfer' %}
+    <section class="payment-box" aria-label="Hướng dẫn chuyển khoản mô phỏng">
+      <div class="payment-box__qr" aria-hidden="true">
+        <svg width="96" height="96" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="7" height="7" />
+          <rect x="4" y="4" width="3" height="3" fill="#fff" />
+          <rect x="15" y="2" width="7" height="7" />
+          <rect x="17" y="4" width="3" height="3" fill="#fff" />
+          <rect x="2" y="15" width="7" height="7" />
+          <rect x="4" y="17" width="3" height="3" fill="#fff" />
+          <rect x="11" y="4" width="2" height="2" />
+          <rect x="11" y="10" width="2" height="4" />
+          <rect x="15" y="12" width="3" height="2" />
+          <rect x="12" y="16" width="4" height="2" />
+          <rect x="18" y="16" width="4" height="4" />
+        </svg>
+      </div>
+      <div class="payment-box__details">
+        <h2>Hướng dẫn chuyển khoản (mô phỏng)</h2>
+        <p><strong>Ngân hàng:</strong> Vietcombank (Demo)</p>
+        <p><strong>Số tài khoản:</strong> 0123 4567 8901 · LAN VIET GARDEN</p>
+        <p><strong>Số tiền:</strong> {{ order.total | vnd }}</p>
+        <p><strong>Nội dung chuyển khoản:</strong> <code>LVG-{{ order.id }}</code></p>
+        <p class="payment-box__note">Thanh toán mô phỏng phục vụ đồ án – hệ thống không thu thập hay lưu trữ số thẻ/CVV.</p>
+      </div>
+    </section>
+    {% endif %}
 
     <table class="table">
       <thead>

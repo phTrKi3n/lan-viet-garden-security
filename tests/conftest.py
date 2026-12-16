@@ -146,6 +146,13 @@ def _init_sqlite_test_db(db_path: Path) -> None:
           unit_price INTEGER NOT NULL CHECK (unit_price > 0),
           PRIMARY KEY (order_id, product_id)
         );
+        CREATE TABLE contact_messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          message TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        );
         CREATE TABLE audit_log (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           event TEXT NOT NULL,
