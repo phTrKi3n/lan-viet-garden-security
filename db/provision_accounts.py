@@ -24,7 +24,12 @@ import pymysql
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from flask_app.security.db_config import ACCOUNT_ENV, DatabaseConfigError, validate_password  # noqa: E402
+from flask_app.security.db_config import (  # noqa: E402
+    ACCOUNT_ENV,
+    DatabaseConfigError,
+    load_secret_file,
+    validate_password,
+)
 
 # Chỉ ký tự an toàn khi nạp file secret bằng shell/SQL (không có &, !, $, `, ", ', khoảng trắng).
 _SPECIALS = "-_.~"
@@ -151,7 +156,11 @@ def main(argv: list[str] | None = None) -> int:
             #    File chính thức chỉ được chuyển sang sau khi mọi tài khoản cấp quyền xong,
             #    để credential cũ không bị mất khi provisioning dở dang (CR-26).
             pending_path = out_path.with_name(f".{out_path.name}.pending-{secrets.token_hex(8)}")
+            # CR-26: khi --rotate, giữ nguyên credential của tài khoản KHÔNG thuộc phạm vi
+            # rotation trong file secret (chỉ tài khoản được cấp lại mới có mật khẩu mới).
             values: dict[str, str] = {}
+            if args.rotate and out_path.exists():
+                values.update(load_secret_file(out_path))
             for account in accounts:
                 user_key, password_key = ACCOUNT_ENV[account]
                 values[user_key] = f"lanviet_{account}"

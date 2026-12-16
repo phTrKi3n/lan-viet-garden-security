@@ -943,15 +943,3 @@ def test_wa04_live_04_counter_persists_across_connections(disposable_live):
     assert int(row["failed_logins"]) == 2
 
 
-@pytest.mark.mysql_live
-def test_wa04_live_04_counter_persists_across_connections(disposable_live):
-    _require_live()
-    from flask_app.db import query_one
-
-    app = _live_app()
-    client = app.test_client()
-    _attempt(client, password="Sai#Pass0001")
-    app2 = _live_app()
-    with app2.app_context():
-        row = query_one("SELECT failed_logins FROM users WHERE email = %s", (LOGIN_EMAIL,))
-    assert int(row["failed_logins"]) >= 1

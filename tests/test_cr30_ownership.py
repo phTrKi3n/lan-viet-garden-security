@@ -137,3 +137,107 @@ def test_cr30_fixture_mutations_never_run_without_ownership(live_env, monkeypatc
     with pytest.raises(pytest.fail.Exception):
         next(generator)
     assert not any(sql.strip().upper().startswith(("DELETE", "UPDATE", "INSERT")) for sql in executed)
+
+
+class _MarkerCursor:
+    def __init__(self, markers, executed):
+        self._markers = markers
+        self._executed = executed
+
+    def execute(self, sql, args=None):
+        self._executed.append(sql)
+        self._sql = sql
+
+    def fetchone(self):
+        if "@@port" in self._sql:
+            return {"port": 3306, "version": "8.4.13-fake"}
+        if "INFORMATION_SCHEMA.SCHEMATA" in self._sql:
+            return {"SCHEMA_NAME": "lan_viet_garden"}
+        if "mysql.user" in self._sql and "COUNT" in self._sql:
+            return {"n": 3}
+        if "mysql.user" in self._sql:
+            return {"User": "lanviet_app"}
+        return None
+
+    def fetchall(self):
+        if "tv2_disposable_ownership" in self._sql:
+            return [{"marker": m} for m in self._markers]
+        return []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _marker_conn(markers, executed):
+    class _Conn:
+        def cursor(self):
+            return _MarkerCursor(markers, executed)
+
+        def close(self):
+            pass
+
+    return lambda **_kw: _Conn()
+
+
+def _ownership_settings():
+    return {"host": "127.0.0.1", "port": 13310, "database": "lan_viet_garden", "user": "lanviet_app"}
+
+
+def _admin():
+    return {"user": "root", "password": "Tv2Admin-" + "y" * 24}
+
+
+def test_cr30_marker_mismatch_refused(monkeypatch):
+    executed: list[str] = []
+    monkeypatch.setenv("TV2_RUN_MARK", "tv2-owner-mine")
+    monkeypatch.setattr(conftest.pymysql, "connect", _marker_conn(["tv2-owner-someone-else"], executed))
+    with pytest.raises(pytest.fail.Exception, match="ownership marker"):
+        conftest.verify_disposable_ownership(_ownership_settings(), _admin())
+    assert not any(sql.strip().upper().startswith(("DELETE", "UPDATE", "INSERT")) for sql in executed)
+
+
+def test_cr30_missing_marker_table_refused(monkeypatch):
+    executed: list[str] = []
+    monkeypatch.setenv("TV2_RUN_MARK", "tv2-owner-mine")
+
+    def _raising_connect(**_kw):
+        conn = _marker_conn([], executed)()
+
+        class _Cur(_MarkerCursor):
+            def fetchall(self):
+                import pymysql as _pymysql
+
+                raise _pymysql.err.ProgrammingError(1146, "Table doesn't exist")
+
+        class _Conn:
+            def cursor(self):
+                return _Cur([], executed)
+
+            def close(self):
+                pass
+
+        return _Conn()
+
+    monkeypatch.setattr(conftest.pymysql, "connect", _raising_connect)
+    with pytest.raises(pytest.fail.Exception, match="ownership marker"):
+        conftest.verify_disposable_ownership(_ownership_settings(), _admin())
+
+
+def test_cr30_missing_run_marker_refused(monkeypatch):
+    executed: list[str] = []
+    monkeypatch.delenv("TV2_RUN_MARK", raising=False)
+    monkeypatch.delenv("TV2_DISPOSABLE_MARKER", raising=False)
+    monkeypatch.setattr(conftest.pymysql, "connect", _marker_conn([], executed))
+    with pytest.raises(pytest.fail.Exception, match="ownership marker"):
+        conftest.verify_disposable_ownership(_ownership_settings(), _admin())
+    assert executed == []
+
+
+def test_cr30_matching_marker_accepted(monkeypatch):
+    executed: list[str] = []
+    monkeypatch.setenv("TV2_RUN_MARK", "tv2-owner-mine")
+    monkeypatch.setattr(conftest.pymysql, "connect", _marker_conn(["tv2-owner-mine"], executed))
+    conftest.verify_disposable_ownership(_ownership_settings(), _admin())
