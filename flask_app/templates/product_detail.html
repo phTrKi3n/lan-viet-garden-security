@@ -25,6 +25,18 @@
         <p class="{{ 'stock stock--ok' if product.stock > 0 else 'stock stock--out' }}">
           {{ ('Còn ' ~ product.stock ~ ' chậu') if product.stock > 0 else 'Tạm hết hàng' }}
         </p>
+        {% if product.stock > 0 %}
+          {% if current_user %}
+          <form method="post" action="{{ url_for('cart.change', action='them') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <label>Số lượng <input type="number" name="quantity" min="1" max="{{ [20, product.stock]|min }}" value="1" required></label>
+            <button class="btn btn--primary">Thêm vào giỏ</button>
+          </form>
+          {% else %}
+          <a class="btn btn--primary" href="{{ url_for('auth.login', next=request.path) }}">Đăng nhập để mua hàng</a>
+          {% endif %}
+        {% endif %}
       </div>
     </div>
   </div>

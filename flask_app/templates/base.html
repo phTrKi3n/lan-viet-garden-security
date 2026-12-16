@@ -27,6 +27,7 @@
           </ul>
           <div class="nav__actions">
             {% if current_user %}
+              <a href="{{ url_for('cart.view') }}" class="nav__link">Giỏ hàng ({{ session.get('cart', {})|length }})</a>
               <a href="/tai-khoan" class="nav__link">{{ current_user.full_name }}</a>
               <form method="post" action="{{ url_for('auth.logout') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />

@@ -20,7 +20,7 @@ class Config:
     SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
     MAX_CONTENT_LENGTH: int = 64 * 1024  # 64 KB (WB-01 sẽ tinh chỉnh theo luồng demo)
 
-    # WB-02: cookie chỉ mang SID đục; không đặt SESSION_COOKIE_DOMAIN.
+    # Cookie ký chứa SID đục, seed CSRF và mã + số lượng trong giỏ. Không đặt Domain.
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "Strict"
     SESSION_COOKIE_PATH: str = "/"

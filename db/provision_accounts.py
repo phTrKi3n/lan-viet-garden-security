@@ -168,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
                         cur.execute(f"ALTER USER '{user}'@'%%' IDENTIFIED BY %(pw)s", {"pw": password})
                     else:
                         cur.execute(f"CREATE USER '{user}'@'%%' IDENTIFIED BY %(pw)s", {"pw": password})
+                    if account == "app":
+                        cur.execute("ALTER USER 'lanviet_app'@'%' WITH MAX_USER_CONNECTIONS 10")
                     _grant_account(cur, account, args.database, user)
                 except pymysql.err.MySQLError as exc:
                     # Khử bí mật: chỉ số lỗi + định danh tài khoản, không có mật khẩu.

@@ -344,3 +344,16 @@
   text-align: center;
   padding: 80px 0;
 }
+
+.cart-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.cart-row .cart-line__info { flex: 1 1 180px; }
+.cart-row input[type="number"] { width: 5em; }
