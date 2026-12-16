@@ -7,8 +7,14 @@ services:
     image: mysql:8.4
     container_name: lanviet-mysql-84
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, SETUID, SETGID]
     command:
       - "--local-infile=0"
+      - "--user=mysql"
+      - "--max-execution-time=2000"
       - "--character-set-server=utf8mb4"
       - "--collation-server=utf8mb4_unicode_ci"
     env_file:

@@ -114,6 +114,9 @@ def test_cr26_sanitized_error_has_no_password(monkeypatch, tmp_path):
     """Lỗi DDL giữa chừng: thông báo chỉ có mã lỗi + tài khoản, không có mật khẩu; secret vẫn còn."""
     import pymysql
 
+    # DDL giả lập cần qua bước kiểm tra env kể cả trên máy chưa cấp credential.
+    monkeypatch.setenv("MYSQL_ADMIN_USER", "demo_admin")
+    monkeypatch.setenv("MYSQL_ADMIN_PASSWORD", "test-only")
     passwords = []
 
     class _Cursor:

@@ -5,7 +5,7 @@ import time
 from typing import Any, Sequence
 
 from flask_app.db import execute, query_all, query_one, transaction
-from flask_app.security.validate import ValidationError
+from flask_app.security.validate import ValidationError, validate_int
 
 
 def list_orders_for_user(user_id: int, limit: int = 100) -> list[dict[str, Any]]:
@@ -47,15 +47,24 @@ def create_order_atomic(
     note: str = "",
 ) -> int:
     """Hợp đồng đặt hàng nguyên tử dùng chung cho TV5 (tính giá phía server + trừ tồn kho có điều kiện)."""
-    if not items:
+    if not items or len(items) > 20:
         raise ValidationError("items", "Giỏ hàng không hợp lệ.")
+
+    seen = set()
+    for product_id, quantity in items:
+        validate_int(product_id, "product_id", min_val=1, max_val=9_999_999_999)
+        validate_int(quantity, "quantity", min_val=1, max_val=20)
+        if product_id in seen:
+            raise ValidationError("items", "Mã sản phẩm bị lặp.")
+        seen.add(product_id)
 
     with transaction():
         total = 0
         priced: list[tuple[int, int, int]] = []
-        for product_id, quantity in items:
+        # Khóa theo cùng thứ tự giữa các đơn để hạn chế deadlock.
+        for product_id, quantity in sorted(items):
             product = query_one(
-                "SELECT id, name, price, stock FROM products WHERE id = %s",
+                "SELECT id, name, price, stock FROM products WHERE id = %s FOR UPDATE",
                 (int(product_id),),
             )
             if product is None:
@@ -70,6 +79,7 @@ def create_order_atomic(
             total += unit_price * int(quantity)
             priced.append((int(product_id), int(quantity), unit_price))
 
+        validate_int(total, "total", min_val=1, max_val=2_147_483_647)
         _, order_id = execute(
             "INSERT INTO orders (user_id, total, phone, address, note, created_at) "
             "VALUES (%s, %s, %s, %s, %s, %s)",

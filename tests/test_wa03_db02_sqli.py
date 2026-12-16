@@ -119,7 +119,7 @@ def test_create_order_atomic_contract_handles_sqli_and_rollback(app):
         with pytest.raises(ValidationError) as exc_stock:
             create_order_atomic(
                 user_id=1,
-                items=[(1, 999)],
+                items=[(1, 13)],
                 phone="0901234567",
                 address="12 Nguyễn Trãi, Q1",
             )
@@ -177,7 +177,7 @@ def test_live_mysql84_utf8_search_sqli_and_idor():
         with pytest.raises(ValidationError) as exc_info:
             create_order_atomic(
                 user_id=1,
-                items=[(1, 999)],
+                items=[(1, 13)],
                 phone="0901234567",
                 address="12 Nguyễn Trãi, Quận 1",
             )

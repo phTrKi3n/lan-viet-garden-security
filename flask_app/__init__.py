@@ -9,6 +9,7 @@ from flask import Flask, jsonify, render_template, request
 
 from flask_app.config import Config
 from flask_app.db import close_db
+from flask_app.routes.cart import cart_bp
 from flask_app.routes.catalog import catalog_bp
 from flask_app.routes.orders import orders_bp
 from flask_app.security.auth import auth_bp, get_current_user
@@ -104,6 +105,7 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
     app.register_blueprint(auth_bp)
     app.register_blueprint(catalog_bp)
     app.register_blueprint(orders_bp)
+    app.register_blueprint(cart_bp)
 
     @app.errorhandler(ValidationError)
     def handle_validation_error(err: ValidationError):

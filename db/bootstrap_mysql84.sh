@@ -31,8 +31,10 @@ trap cleanup EXIT
 
 echo "== 2. Khởi động MySQL 8.4 cô lập (127.0.0.1:$PORT) =="
 "$ENGINE" run -d --name "$CONTAINER" \
+  --security-opt=no-new-privileges --cap-drop=ALL \
+  --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=SETUID --cap-add=SETGID \
   -e MYSQL_ROOT_PASSWORD="$(cat "$RUN_DIR/root.pw")" \
-  -p "127.0.0.1:$PORT:3306" mysql:8.4 --local-infile=0 >/dev/null
+  -p "127.0.0.1:$PORT:3306" mysql:8.4 --user=mysql --local-infile=0 --max-execution-time=2000 >/dev/null
 # mysqladmin ping trả thành công cả khi server đang init (root bị từ chối): chờ truy vấn thật,
 # dùng option-file 0600 trong container để mật khẩu không xuất hiện trên argv.
 printf '[client]\nuser=root\npassword=%s\n' "$(cat "$RUN_DIR/root.pw")" > "$RUN_DIR/client.cnf"
@@ -61,6 +63,17 @@ set -a; . "$RUN_DIR/mysql.env"; set +a
 MYSQL_HOST=127.0.0.1 MYSQL_PORT="$PORT" MYSQL_DATABASE="$DATABASE" \
   MYSQL_ADMIN_USER=root MYSQL_ADMIN_PASSWORD="$(cat "$RUN_DIR/root.pw")" \
   "$PY" "$REPO_ROOT/db/verify_privileges.py"
+
+# TV5: kiểm tra trên container tạm trước khi ứng dụng mở kết nối.
+"$ENGINE" exec "$CONTAINER" sh -ec '
+  grep -E "^(Name|Uid|Gid|CapEff|NoNewPrivs):" /proc/1/status
+  test "$(awk "/^Uid:/{print \$3}" /proc/1/status)" = "$(id -u mysql)"
+  grep -Eq "^CapEff:[[:space:]]+0+$" /proc/1/status
+  grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status
+'
+TV5_DISPOSABLE=1 MYSQL_HOST=127.0.0.1 MYSQL_PORT="$PORT" MYSQL_DATABASE="$DATABASE" \
+  MYSQL_ADMIN_USER=root MYSQL_ADMIN_PASSWORD="$(cat "$RUN_DIR/root.pw")" \
+  PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}" "$PY" -m db.verify_tv5
 
 echo "== 6. Nạp credential ứng dụng và khởi động Flask =="
 # Credential quản trị KHÔNG đi vào môi trường runtime Flask.

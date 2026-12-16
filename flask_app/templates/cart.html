@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Giỏ hàng · Lan Việt Garden{% endblock %}
+{% block content %}
+<div class="page"><div class="container section">
+  <h1>Giỏ hàng</h1>
+  <a class="link-arrow" href="{{ url_for('catalog.products_page') }}">← Tiếp tục mua sắm</a>
+  {% if not lines %}
+    <p>Giỏ hàng đang trống.</p>
+  {% else %}
+  <div class="cart">
+    <ul class="cart__lines">
+      {% for line in lines %}
+      <li class="cart-row">
+        <div class="cart-line__info">
+          <strong>{{ line.product.name if line.product else 'Sản phẩm đã ngừng bán' }}</strong>
+          {% if line.product %}
+          <small>{{ line.product.price|vnd }} mỗi chậu · Còn {{ line.product.stock }} chậu</small>
+          <strong>{{ line.subtotal|vnd }}</strong>
+          {% endif %}
+        </div>
+        {% if line.product and line.product.stock %}
+        <form method="post" action="{{ url_for('cart.change', action='sua') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="product_id" value="{{ line.id }}">
+          <label>Số lượng <input type="number" name="quantity" min="1" max="{{ [20, line.product.stock]|min }}" value="{{ line.qty }}" required></label>
+          <button class="btn btn--ghost btn--sm">Cập nhật</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('cart.change', action='xoa') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="product_id" value="{{ line.id }}">
+          <button class="btn btn--ghost btn--sm">Xóa</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    <section class="cart__checkout">
+      {% if available %}
+      <div class="cart__total">Tổng cộng <strong>{{ total|vnd }}</strong></div>
+      <form method="post" action="{{ url_for('cart.checkout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field"><label for="phone">Điện thoại</label><input id="phone" name="phone" type="tel" maxlength="15" required autocomplete="tel"></div>
+        <div class="field"><label for="address">Địa chỉ nhận hàng</label><input id="address" name="address" minlength="10" maxlength="200" required autocomplete="street-address"></div>
+        <div class="field"><label for="note">Ghi chú (tùy chọn)</label><textarea id="note" name="note" maxlength="300"></textarea></div>
+        <button class="btn btn--primary btn--block">Đặt hàng</button>
+      </form>
+      {% else %}
+      <p role="alert">Tồn kho đã thay đổi. Hãy cập nhật số lượng hoặc xóa sản phẩm không còn bán.</p>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+</div></div>
+{% endblock %}
