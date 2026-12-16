@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Đơn hàng #{{ order.id }} · Lan Việt Garden{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div class="container section">
+    <a href="{{ url_for('orders.account_page') }}" class="link-arrow">← Về tài khoản</a>
+    <h1>Đơn hàng #{{ order.id }}</h1>
+
+    <dl class="order-meta">
+      <div>
+        <dt>Ngày đặt</dt>
+        <dd>{{ order.created_at | fmt_date }}</dd>
+      </div>
+      <div>
+        <dt>Trạng thái</dt>
+        <dd>{{ order.status | order_status_vi }}</dd>
+      </div>
+      <div>
+        <dt>Điện thoại</dt>
+        <dd>{{ order.phone }}</dd>
+      </div>
+      <div>
+        <dt>Địa chỉ</dt>
+        <dd>{{ order.address }}</dd>
+      </div>
+      {% if order.note %}
+      <div>
+        <dt>Ghi chú</dt>
+        <dd>{{ order.note }}</dd>
+      </div>
+      {% endif %}
+    </dl>
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Sản phẩm</th>
+          <th>Đơn giá</th>
+          <th>SL</th>
+          <th>Thành tiền</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for it in items %}
+        <tr>
+          <td><a href="{{ url_for('catalog.product_detail_page', slug=it.slug) }}">{{ it.name }}</a></td>
+          <td>{{ it.unit_price | vnd }}</td>
+          <td>{{ it.quantity }}</td>
+          <td>{{ (it.unit_price * it.quantity) | vnd }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3">Tổng cộng</td>
+          <td><strong>{{ order.total | vnd }}</strong></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+{% endblock %}
