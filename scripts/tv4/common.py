@@ -1,7 +1,6 @@
 """Tiện ích dùng chung cho các script TV4: đọc .env, kết nối MySQL, gọi lệnh docker.
 
-Không chứa bí mật: mật khẩu đọc từ biến môi trường / tệp .env (ngoài git). Giá trị mặc định chỉ là
-mật khẩu demo cục bộ đã công bố trong .env.flask.example.
+Không chứa bí mật hay mật khẩu mặc định: mọi credential phải nạp từ biến môi trường hoặc tệp .env (ngoài git).
 """
 from __future__ import annotations
 
@@ -22,9 +21,9 @@ load_dotenv(REPO_ROOT / ".env")
 HOST = os.environ.get("MYSQL_HOST", "127.0.0.1")
 PORT = int(os.environ.get("MYSQL_PORT", "3306"))
 DATABASE = os.environ.get("MYSQL_DATABASE", "lan_viet_garden")
-ROOT_PASSWORD = os.environ.get("MYSQL_ROOT_PASSWORD", "DemoRoot!ChangeMe2026")
+ROOT_PASSWORD = os.environ.get("MYSQL_ROOT_PASSWORD", "")
 APP_USER = os.environ.get("MYSQL_APP_USER", "lanviet_app")
-APP_PASSWORD = os.environ.get("MYSQL_APP_PASSWORD", "DemoApp!ChangeMe2026")
+APP_PASSWORD = os.environ.get("MYSQL_APP_PASSWORD", "")
 CONTAINER = os.environ.get("MYSQL_CONTAINER", "lanviet-mysql-84")
 
 
@@ -37,6 +36,10 @@ def use_utf8_stdout() -> None:
 
 def root_connect(database: str | None = DATABASE, *, local_infile: bool = False) -> pymysql.Connection:
     """Kết nối quản trị (root) - chỉ dùng cho script kiểm chứng/sao lưu, không dùng trong ứng dụng."""
+    if not ROOT_PASSWORD:
+        raise RuntimeError("Thiếu MYSQL_ROOT_PASSWORD trong môi trường hoặc .env trước khi chạy script TV4.")
+    from flask_app.security.db_tls import tls_connect_kwargs
+
     return pymysql.connect(
         host=HOST,
         port=PORT,
@@ -48,6 +51,7 @@ def root_connect(database: str | None = DATABASE, *, local_infile: bool = False)
         autocommit=True,
         local_infile=local_infile,
         connect_timeout=5,
+        **tls_connect_kwargs(),
     )
 
 
@@ -62,6 +66,8 @@ def app_connect() -> pymysql.Connection:
             "MYSQL_USER": APP_USER,
             "MYSQL_PASSWORD": APP_PASSWORD,
             "MYSQL_DATABASE": DATABASE,
+            "MYSQL_SSL_CA": os.environ.get("MYSQL_SSL_CA", ""),
+            "MYSQL_REQUIRE_TLS": os.environ.get("MYSQL_REQUIRE_TLS", "0") == "1",
         }
     )
 

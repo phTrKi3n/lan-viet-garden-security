@@ -39,6 +39,7 @@
       <div class="cart__total">Tổng cộng <strong>{{ total|vnd }}</strong></div>
       <form method="post" action="{{ url_for('cart.checkout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="idempotency_key" value="{{ checkout_token or '' }}">
         <div class="field"><label for="phone">Điện thoại</label><input id="phone" name="phone" type="tel" maxlength="15" required autocomplete="tel"></div>
         <div class="field"><label for="address">Địa chỉ nhận hàng</label><input id="address" name="address" minlength="10" maxlength="200" required autocomplete="street-address"></div>
         <div class="field"><label for="note">Ghi chú (tùy chọn)</label><textarea id="note" name="note" maxlength="300"></textarea></div>

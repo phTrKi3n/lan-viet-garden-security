@@ -145,3 +145,9 @@ def init_throttle(app: Flask) -> None:
         clock=clock,
         max_keys=max_keys,
     )
+    app.extensions["order_ip_limiter"] = SlidingWindowLimiter(
+        _positive_int(app, "ORDER_IP_MAX_REQUESTS"),
+        _positive_int(app, "ORDER_IP_WINDOW_SECONDS"),
+        clock=clock,
+        max_keys=max_keys,
+    )

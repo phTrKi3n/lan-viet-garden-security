@@ -42,6 +42,8 @@ class Config:
     LOGIN_IP_WINDOW_SECONDS: int = 15 * 60
     REGISTER_IP_MAX_REQUESTS: int = 5
     REGISTER_IP_WINDOW_SECONDS: int = 60 * 60
+    ORDER_IP_MAX_REQUESTS: int = 30
+    ORDER_IP_WINDOW_SECONDS: int = 15 * 60
     THROTTLE_MAX_KEYS: int = 10_000
 
     MYSQL_HOST: str = os.environ.get("MYSQL_HOST", "127.0.0.1")
@@ -63,7 +65,6 @@ class Config:
     @classmethod
     def from_env(cls) -> dict[str, Any]:
         """Đọc lại biến môi trường động mỗi khi khởi tạo app từ create_app()."""
-        load_dotenv()
         return {
             "SECRET_KEY": os.environ.get("FLASK_SECRET_KEY") or cls.SECRET_KEY,
             "SESSION_COOKIE_SECURE": os.environ.get("FORCE_HTTPS", "0") == "1",

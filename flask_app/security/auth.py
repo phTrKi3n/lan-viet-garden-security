@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass
 from functools import wraps
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from flask import Blueprint, Response, current_app, g, jsonify, redirect, render_template, request, url_for
 from pymysql.err import IntegrityError
@@ -49,10 +50,17 @@ _REGISTER_FORM_FIELDS = ("full_name", "email", "password", "confirm_password", "
 
 
 def safe_redirect(target: str | None, fallback: str = "/tai-khoan") -> str:
-    """Chỉ cho phép chuyển hướng nội bộ bắt đầu bằng '/', chặn '//evil.com'."""
+    """Chỉ cho phép chuyển hướng nội bộ cùng origin, chặn '//evil.com', '///evil.com', '\\', và ký tự điều khiển."""
     if not target or not isinstance(target, str):
         return fallback
-    if not target.startswith("/") or target.startswith("//") or target.startswith("/\\"):
+    if target != target.strip() or any(ord(ch) < 32 or ord(ch) == 127 or ch.isspace() for ch in target) or "\\" in target:
+        return fallback
+    if not target.startswith("/") or target.startswith("//"):
+        return fallback
+    parsed = urlsplit(target)
+    if parsed.scheme or parsed.netloc:
+        return fallback
+    if not parsed.path.startswith("/") or parsed.path.startswith("//"):
         return fallback
     return target
 
@@ -204,13 +212,13 @@ def _authenticate(email: str, raw_password: str) -> _AuthOutcome:
             return outcome
 
 
-def _rate_limited(limiter_name: str, event: str) -> Response | None:
+def _rate_limited(limiter_name: str, event: str, user_id: int | None = None) -> Response | None:
     """Đếm lượt POST vào limiter IP. Vượt hạn mức -> 429 + Retry-After (không ghi nhận lượt)."""
     limiter = current_app.extensions[limiter_name]
     allowed, retry_after = limiter.check(client_ip())
     if allowed:
         return None
-    record_audit(event, None, {"path": request.path[:120]})
+    record_audit(event, user_id, {"path": request.path[:120]})
     response = Response(
         "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\">"
         "<title>429 – Quá nhiều yêu cầu</title>"

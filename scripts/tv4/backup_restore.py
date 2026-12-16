@@ -39,7 +39,7 @@ DUMP_FOOTER = b"-- Dump completed"
 
 # Tệp option tạm trong container: mật khẩu không nằm trên dòng lệnh, xóa ngay khi xong
 _WITH_OPTION_FILE = (
-    'set -e; f=$(mktemp); trap \'rm -f "$f"\' EXIT; '
+    'set -e; f=$(mktemp); chmod 600 "$f"; trap \'rm -f "$f"\' EXIT; '
     'printf \'[client]\\nuser=root\\npassword="%s"\\n\' "$MYSQL_ROOT_PASSWORD" > "$f"; '
 )
 DUMP_SH = _WITH_OPTION_FILE + (
