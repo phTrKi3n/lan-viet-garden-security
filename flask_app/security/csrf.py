@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import logging
 
-from flask import Flask, Response, g, jsonify, render_template, request, session
+from flask import Flask, Response, current_app, g, jsonify, render_template, request, session
 from flask_wtf import CSRFProtect
 from flask_wtf.csrf import CSRFError
 
 from flask_app.security.session import ensure_csrf_seed, get_server_session
+from flask_app.security.throttle import client_ip
 
 log = logging.getLogger(__name__)
 
@@ -59,24 +60,57 @@ def init_csrf(app: Flask, *, secure: bool) -> None:
         return response
 
 
-def sync_csrf_seed() -> None:
+def sync_csrf_seed() -> Response | None:
     """Sau khi phiên phía máy chủ hợp lệ được nạp, ép seed CSRF có thẩm quyền vào Flask session.
 
-    - Chỉ tạo guest session khi method thay đổi dữ liệu (không tạo row cho GET/asset).
+    - Không tạo guest session cho HEAD/OPTIONS hoặc route không có form thay đổi dữ liệu.
+    - Giới hạn tần suất tạo guest session theo IP đối với GET cookie-less trên form endpoint.
     - Không tin seed nằm trong signed cookie nếu không khớp session row.
     - Khi SID/seed rotate, token dẫn xuất cũ bị bỏ để Flask-WTF sinh lại từ seed mới.
     """
     ss = get_server_session()
     if ss is None:
-        if request.method in {"GET", "HEAD", "OPTIONS"} and request.endpoint in _CSRF_FORM_ENDPOINTS:
-            # Trang form cần token ngay khi GET: tạo guest session (không tạo row cho asset/GET khác).
-            seed = ensure_csrf_seed()
+        if request.endpoint in _CSRF_FORM_ENDPOINTS:
+            if request.method == "HEAD":
+                session.pop(_WTF_SESSION_KEY, None)
+                session.pop(_SEED_MARKER_KEY, None)
+                return Response("", status=200, mimetype="text/html")
+            if request.method == "OPTIONS":
+                session.pop(_WTF_SESSION_KEY, None)
+                session.pop(_SEED_MARKER_KEY, None)
+                resp = Response("", status=204, mimetype="text/plain")
+                resp.headers["Allow"] = "GET, POST"
+                return resp
+            if request.method == "GET":
+                limiter = current_app.extensions.get("guest_session_ip_limiter")
+                if limiter is not None:
+                    allowed, retry_after = limiter.check(client_ip())
+                    if not allowed:
+                        from flask_app.security.audit import record_audit
+
+                        record_audit("guest_session_rate_limited", None, {"path": request.path[:120]})
+                        resp = Response(
+                            "<!doctype html><html lang=\"vi\"><meta charset=\"utf-8\">"
+                            "<title>429 – Quá nhiều yêu cầu</title>"
+                            "<h1>429 – Quá nhiều yêu cầu</h1>"
+                            "<p>Bạn đã tải trang quá nhiều lần. Vui lòng thử lại sau.</p></html>",
+                            status=429,
+                            mimetype="text/html",
+                        )
+                        resp.headers["Retry-After"] = str(retry_after)
+                        resp.headers["Cache-Control"] = "no-store"
+                        return resp
+                seed = ensure_csrf_seed()
+            else:
+                session.pop(_WTF_SESSION_KEY, None)
+                session.pop(_SEED_MARKER_KEY, None)
+                return None
         else:
             # Không có phiên hợp lệ cho request thay đổi dữ liệu: không tạo row, không tin
             # seed cũ trong cookie. Flask-WTF sẽ từ chối vì thiếu token gốc trong session.
             session.pop(_WTF_SESSION_KEY, None)
             session.pop(_SEED_MARKER_KEY, None)
-            return
+            return None
     else:
         seed = ss.csrf_seed
 
@@ -85,6 +119,7 @@ def sync_csrf_seed() -> None:
         session[_SEED_MARKER_KEY] = seed
     # Flask-WTF so sánh token gửi lên với session[WTF_CSRF_FIELD_NAME]; đặt bằng seed có thẩm quyền.
     session[_WTF_SESSION_KEY] = seed
+    return None
 
 
 def _record_csrf_rejection(reason: str) -> None:

@@ -15,6 +15,7 @@ from flask_app.routes.orders import orders_bp
 from flask_app.security.auth import auth_bp, get_current_user
 from flask_app.security.csrf import init_csrf
 from flask_app.security.deploy_files import init_deploy_file_protection
+from flask_app.security.proxy import LoopbackCloudflareProxyMiddleware
 from flask_app.security.session import init_session
 from flask_app.security.throttle import init_throttle
 from flask_app.security.validate import PATTERNS, ValidationError
@@ -55,6 +56,10 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
     app.config.update(Config.from_env())
     if config_override:
         app.config.update(config_override)
+    if app.config.get("TRUST_CLOUDFLARE_TUNNEL") and not (
+        config_override and "SESSION_COOKIE_SECURE" in config_override
+    ):
+        app.config["SESSION_COOKIE_SECURE"] = True
     explicit_secret = bool(config_override and config_override.get("SECRET_KEY"))
     if not app.config.get("TESTING") and not explicit_secret and not os.environ.get("FLASK_SECRET_KEY"):
         # Fail-fast: SECRET_KEY sinh lại mỗi tiến trình sẽ làm mọi cookie phiên mất hiệu lực sau restart.
@@ -110,8 +115,8 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
     # Thứ tự hook before_request (đăng ký trước chạy trước):
     # 1) load_session  -> 2) sync_csrf_seed -> 3) CSRFProtect.validate_csrf -> 4) route auth
     init_session(app)
-    init_csrf(app, secure=bool(app.config.get("SESSION_COOKIE_SECURE")))
     init_throttle(app)
+    init_csrf(app, secure=bool(app.config.get("SESSION_COOKIE_SECURE")))
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(catalog_bp)
@@ -153,5 +158,8 @@ def create_app(config_override: dict[str, Any] | None = None) -> Flask:
             ),
             500,
         )
+
+    if app.config.get("TRUST_CLOUDFLARE_TUNNEL"):
+        app.wsgi_app = LoopbackCloudflareProxyMiddleware(app.wsgi_app)
 
     return app

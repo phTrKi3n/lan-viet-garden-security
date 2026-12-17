@@ -16,6 +16,8 @@ from pathlib import Path, PurePosixPath
 
 from flask import Flask, abort, request
 
+from flask_app.security.throttle import client_ip
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_DIR = REPO_ROOT / "flask_app"
 STATIC_DIR = PACKAGE_DIR / "static"
@@ -156,7 +158,7 @@ def init_deploy_file_protection(app: Flask) -> None:
             return None
         filename = (request.view_args or {}).get("filename", "")
         if is_sensitive_static_name(filename):
-            app.logger.warning("WB-05 blocked static file: path=%s ip=%s", request.path[:200], request.remote_addr)
+            app.logger.warning("WB-05 blocked static file: path=%s ip=%s", request.path[:200], client_ip())
             from flask_app.security.audit import record_audit
 
             record_audit("static_sensitive_blocked", None, {"path": request.path[:200]})
@@ -172,6 +174,6 @@ def init_deploy_file_protection(app: Flask) -> None:
                 response.status_code,
                 request.method,
                 request.path[:200],
-                request.remote_addr,
+                client_ip(),
             )
         return response

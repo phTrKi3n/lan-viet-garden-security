@@ -8,12 +8,13 @@ from typing import Any
 from flask import request
 
 from flask_app.db import execute
+from flask_app.security.throttle import client_ip
 
 
 def record_audit(event: str, user_id: int | None = None, details: dict[str, Any] | None = None) -> None:
     """Ghi sự kiện bảo mật bằng truy vấn tham số hóa; không làm gián đoạn luồng chính nếu log lỗi."""
     try:
-        ip = (request.remote_addr or "")[:45]
+        ip = client_ip()
         ua = (request.headers.get("User-Agent") or "")[:255]
         payload = json.dumps(details, ensure_ascii=False) if details else None
         execute(

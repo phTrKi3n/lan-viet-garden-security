@@ -116,8 +116,9 @@ class SlidingWindowLimiter:
 def client_ip() -> str:
     """IP kết nối trực tiếp của request, cắt theo độ dài cột audit_log.ip.
 
-    KHÔNG đọc X-Forwarded-For: chưa có proxy tin cậy được cấu hình (không bật ProxyFix).
-    Nếu triển khai sau reverse proxy, cần phối hợp TV1 để bật ProxyFix với số hop tin cậy.
+    Mặc định KHÔNG đọc X-Forwarded-For hay header proxy để tránh giả mạo.
+    Khi ``TRUST_CLOUDFLARE_TUNNEL=1``, LoopbackCloudflareProxyMiddleware chỉ gán
+    ``REMOTE_ADDR`` từ ``CF-Connecting-IP`` hợp lệ khi peer TCP là loopback.
     """
     return (request.remote_addr or "unknown")[:45]
 
@@ -154,6 +155,12 @@ def init_throttle(app: Flask) -> None:
     app.extensions["contact_ip_limiter"] = SlidingWindowLimiter(
         _positive_int(app, "CONTACT_IP_MAX_REQUESTS"),
         _positive_int(app, "CONTACT_IP_WINDOW_SECONDS"),
+        clock=clock,
+        max_keys=max_keys,
+    )
+    app.extensions["guest_session_ip_limiter"] = SlidingWindowLimiter(
+        _positive_int(app, "GUEST_SESSION_IP_MAX_REQUESTS"),
+        _positive_int(app, "GUEST_SESSION_IP_WINDOW_SECONDS"),
         clock=clock,
         max_keys=max_keys,
     )

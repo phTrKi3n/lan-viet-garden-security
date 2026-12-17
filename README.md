@@ -20,8 +20,8 @@ Xem thêm hướng dẫn nhóm và nhật ký bootstrap trong [`README-NHOM.md`]
 
 ## 3. Cấu trúc thư mục trên nhánh `main`
 ```text
-run.py                        # Điểm khởi chạy Flask (debug=False)
-requirements.txt              # Thư viện Python (Flask, Flask-WTF, PyMySQL, cryptography, pytest...)
+run.py                        # Điểm khởi chạy WSGI Waitress (mặc định) / Flask an toàn (debug=False)
+requirements.txt              # Thư viện Python (Flask, Flask-WTF, Waitress, PyMySQL, cryptography, pytest...)
 docker-compose.yml            # Container MySQL 8.4.13.1 (--local-infile=0, gắn cổng 127.0.0.1:3306, TLS + keyring)
 .env.flask.example            # Mẫu biến môi trường (KHÔNG commit .env thật)
 db/
@@ -57,6 +57,13 @@ docs/                         # Báo cáo TV1..TV5 & kiểm toán phòng thủ B
 4. Chạy ứng dụng Flask:
    ```powershell
    .\.venv\Scripts\python.exe run.py
+   ```
+5. Nếu triển khai công khai qua **Cloudflare Tunnel** (`cloudflared`, miễn phí), giữ nguyên `FLASK_HOST=127.0.0.1` và bật thêm `TRUST_CLOUDFLARE_TUNNEL=1` (để nhận `CF-Connecting-IP`/`X-Forwarded-Proto` hợp lệ chỉ từ loopback và bật `Secure` cookie + HSTS):
+   ```powershell
+   $env:TRUST_CLOUDFLARE_TUNNEL="1"
+   .\.venv\Scripts\python.exe run.py
+   # Ở cửa sổ khác:
+   cloudflared tunnel --url http://127.0.0.1:5000 --no-autoupdate
    ```
 
 ## 5. Tài khoản mẫu phục vụ kiểm chứng (chỉ dùng cho môi trường demo cục bộ)

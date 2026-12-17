@@ -27,10 +27,14 @@ class Config:
     MAX_FORM_PARTS: int = 32
 
     # Cookie ký chứa SID đục, seed CSRF và mã + số lượng trong giỏ. Không đặt Domain.
+    TRUST_CLOUDFLARE_TUNNEL: bool = os.environ.get("TRUST_CLOUDFLARE_TUNNEL", "0") == "1"
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "Strict"
     SESSION_COOKIE_PATH: str = "/"
-    SESSION_COOKIE_SECURE: bool = os.environ.get("FORCE_HTTPS", "0") == "1"
+    SESSION_COOKIE_SECURE: bool = (
+        os.environ.get("FORCE_HTTPS", "0") == "1"
+        or os.environ.get("TRUST_CLOUDFLARE_TUNNEL", "0") == "1"
+    )
     SESSION_IDLE_TIMEOUT_MS: int = 30 * 60 * 1000  # 30 phút
     SESSION_ABSOLUTE_TIMEOUT_MS: int = 8 * 60 * 60 * 1000  # 8 giờ
 
@@ -46,6 +50,8 @@ class Config:
     ORDER_IP_WINDOW_SECONDS: int = 15 * 60
     CONTACT_IP_MAX_REQUESTS: int = 5
     CONTACT_IP_WINDOW_SECONDS: int = 60 * 60
+    GUEST_SESSION_IP_MAX_REQUESTS: int = 60
+    GUEST_SESSION_IP_WINDOW_SECONDS: int = 15 * 60
     THROTTLE_MAX_KEYS: int = 10_000
 
     MYSQL_HOST: str = os.environ.get("MYSQL_HOST", "127.0.0.1")
@@ -69,7 +75,11 @@ class Config:
         """Đọc lại biến môi trường động mỗi khi khởi tạo app từ create_app()."""
         return {
             "SECRET_KEY": os.environ.get("FLASK_SECRET_KEY") or cls.SECRET_KEY,
-            "SESSION_COOKIE_SECURE": os.environ.get("FORCE_HTTPS", "0") == "1",
+            "TRUST_CLOUDFLARE_TUNNEL": os.environ.get("TRUST_CLOUDFLARE_TUNNEL", "0") == "1",
+            "SESSION_COOKIE_SECURE": (
+                os.environ.get("FORCE_HTTPS", "0") == "1"
+                or os.environ.get("TRUST_CLOUDFLARE_TUNNEL", "0") == "1"
+            ),
             "MYSQL_HOST": os.environ.get("MYSQL_HOST", "127.0.0.1"),
             "MYSQL_PORT": int(os.environ.get("MYSQL_PORT", "3306")),
             "MYSQL_DATABASE": os.environ.get("MYSQL_DATABASE", "lan_viet_garden"),
